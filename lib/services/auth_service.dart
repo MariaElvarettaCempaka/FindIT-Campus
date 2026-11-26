@@ -200,8 +200,29 @@ class AuthService {
   }
 
   /// Masuk sebagai Tamu (Guest Mode)
-  void signInAsGuest() {
+  Future<void> signInAsGuest() async {
     _isGuest = true;
+    final auth = _auth;
+    if (auth != null) {
+      try {
+        final credential = await auth.signInWithEmailAndPassword(
+          email: 'guest_unesa@unesa.ac.id',
+          password: 'GuestUnesa2026!',
+        );
+        final uid = credential.user!.uid;
+        _mockUser = UserModel(
+          uid: uid,
+          nama: 'Tamu Civitas UNESA',
+          email: 'guest_unesa@unesa.ac.id',
+          whatsapp: '081234567890',
+          peran: 'Mahasiswa',
+          prodi: 'Sistem Informasi 2024',
+        );
+        return;
+      } catch (e) {
+        debugPrint('[AuthService] Guest Firebase Auth error: $e');
+      }
+    }
     _mockUser = null;
   }
 

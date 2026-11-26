@@ -801,10 +801,21 @@ class _PostReportScreenState extends State<PostReportScreen> {
           uploadedImageUrl = await CloudinaryService.uploadImage(_selectedImage!);
         }
 
-        // 2. Data Pelapor (denormalisasi profil civitas)
+        // 2. Data Pelapor & Autentikasi Firebase Auth Safety Net
+        if (FirebaseAuth.instance.currentUser == null) {
+          try {
+            await FirebaseAuth.instance.signInWithEmailAndPassword(
+              email: 'guest_unesa@unesa.ac.id',
+              password: 'GuestUnesa2026!',
+            );
+          } catch (authErr) {
+            debugPrint('[PostReportScreen] Auto guest auth notice: $authErr');
+          }
+        }
+
         final currentUser = AuthService.instance.currentUser;
-        final currentUserId = currentUser?.uid ??
-            FirebaseAuth.instance.currentUser?.uid ??
+        final currentUserId = FirebaseAuth.instance.currentUser?.uid ??
+            currentUser?.uid ??
             'guest_${DateTime.now().millisecondsSinceEpoch}';
         final reporterName = currentUser?.nama.isNotEmpty == true
             ? currentUser!.nama
