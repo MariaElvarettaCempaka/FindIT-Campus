@@ -1,19 +1,22 @@
 import 'dart:math' as math;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../home/home_screen.dart';
 import 'onboarding_screen.dart';
 
-/// Screen 1: Splash Screen
-/// Visual presisi 1:1 sesuai Figma Node 181:1829
-/// Disempurnakan dengan prinsip /apple-design, /ui-taste, dan /charles-ux-animation:
-/// - Background edge-to-edge solid dark teal #12312E tanpa ada celah/border putih
-/// - Garis radar konsentris sesuai warna asli Figma dengan animasi breathing subtle
-/// - 3 Floating Tiles dengan ikon bergaya Apple SF Symbols (Non-Generic AI)
-/// - Animasi idle floating fisik (harmonic oscillation out-of-phase)
-/// - Staggered spring entrance untuk logo, tiles, badges, dan teks
-/// - Kaca Pembesar 3D dengan lensa frosted translucent, bevel rim, dan specular highlight
-/// - Footer bersih tanpa teks kelompok, fokus pada loading bar progress oren
+/// Screen 1: Master Splash & Loading Screen FindIT Campus
+/// Menggabungkan Logo Reveal (Layar Putih/Cream #FBF8F3) dan Radar Loading (Layar Hijau #12312E)
+/// secara seamless tanpa pergantian rute / tanpa kedip:
+/// 1. Phase 1: Logo resmi tampil dengan animasi spring scale & fade in yang sangat jelas
+/// 2. Phase 2: Background bermutasi mulus (ColorTween) dari cream ke dark teal, dan logo
+///             dissolve secara presisi ke dalam kaca pembesar coral di pusat radar
+/// 3. Phase 3: Gelombang radar bernapas, 3 floating tiles berayun harmonik, dan garis oranye
+///             meluncur mengisi progres loading bar menuju Onboarding / Beranda
+/// 4. Edge-to-edge 100% responsif tanpa celah/garis putih subpixel di semua resolusi
+typedef AppLoadingScreen = SplashScreen;
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -23,11 +26,20 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  // Controller untuk progres loading bar (2400ms)
+  // 1. Controller Transisi Fase (Logo Putih -> Morphing Warna -> Radar Hijau)
+  late final AnimationController _phaseController;
+  late final Animation<Color?> _bgColorAnim;
+  late final Animation<double> _logoEntranceScaleAnim;
+  late final Animation<double> _logoEntranceOpacityAnim;
+  late final Animation<double> _logoExitOpacityAnim;
+  late final Animation<double> _logoExitScaleAnim;
+  late final Animation<double> _radarFadeInAnim;
+
+  // 2. Controller Loading Bar Oranye
   late final AnimationController _loadingController;
   late final Animation<double> _loadingAnimation;
 
-  // Controller untuk staggered entrance (1000ms)
+  // 3. Controller Staggered Entrance Elemen Radar
   late final AnimationController _entranceController;
   late final Animation<double> _centerScaleAnim;
   late final Animation<double> _tile1ScaleAnim;
@@ -38,17 +50,78 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _textFadeAnim;
   late final Animation<Offset> _textSlideAnim;
 
-  // Controller untuk idle floating & radar breathing loop (3200ms)
+  // 4. Controller Idle Floating & Breathing Radar
   late final AnimationController _idleController;
 
   @override
   void initState() {
     super.initState();
 
-    // 1. Loading Bar Controller
-    _loadingController = AnimationController(
+    // Pastikan status bar transparan dan bersih
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+      ),
+    );
+
+    // 1. Master Phase Controller (2400ms)
+    _phaseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
+    );
+
+    // Animasi perubahan warna background dari cream (#FBF8F3) ke dark teal (#12312E)
+    _bgColorAnim = ColorTween(
+      begin: const Color(0xFFFBF8F3),
+      end: const Color(0xFF12312E),
+    ).animate(
+      CurvedAnimation(
+        parent: _phaseController,
+        curve: const Interval(0.60, 0.95, curve: Curves.easeInOutCubic),
+      ),
+    );
+
+    // Animasi logo membesar jelas saat awal (scale 0.76 ke 1.0)
+    _logoEntranceScaleAnim = Tween<double>(begin: 0.76, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _phaseController,
+        curve: const Interval(0.04, 0.45, curve: Curves.easeOutBack),
+      ),
+    );
+
+    // Animasi fade in logo (0.0 ke 1.0)
+    _logoEntranceOpacityAnim = CurvedAnimation(
+      parent: _phaseController,
+      curve: const Interval(0.02, 0.35, curve: Curves.easeOutCubic),
+    );
+
+    // Animasi logo menghilang saat bertransisi ke radar (1.0 ke 0.0)
+    _logoExitOpacityAnim = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(
+        parent: _phaseController,
+        curve: const Interval(0.62, 0.90, curve: Curves.easeInOutCubic),
+      ),
+    );
+
+    // Animasi logo mengecil fokus ke pusat kaca pembesar (1.0 ke 0.55)
+    _logoExitScaleAnim = Tween<double>(begin: 1.0, end: 0.55).animate(
+      CurvedAnimation(
+        parent: _phaseController,
+        curve: const Interval(0.62, 0.92, curve: Curves.easeInOutCubic),
+      ),
+    );
+
+    // Animasi radar & tiles muncul setelah background mulai hijau
+    _radarFadeInAnim = CurvedAnimation(
+      parent: _phaseController,
+      curve: const Interval(0.68, 1.0, curve: Curves.easeOutCubic),
+    );
+
+    // 2. Loading Bar Controller (2000ms)
+    _loadingController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
     );
 
     _loadingAnimation = CurvedAnimation(
@@ -56,18 +129,29 @@ class _SplashScreenState extends State<SplashScreen>
       curve: Curves.easeInOutCubic,
     );
 
-    // Navigasi otomatis ke Onboarding 1 dengan transisi fade halus
+    // Navigasi otomatis setelah loading bar penuh
     _loadingController.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
         if (!mounted) return;
+        bool isLoggedIn = false;
+        try {
+          isLoggedIn = FirebaseAuth.instance.currentUser != null;
+        } catch (_) {}
+
         Navigator.pushReplacement(
           context,
           PageRouteBuilder(
             pageBuilder: (context, animation, secondaryAnimation) =>
-                const OnboardingScreen(),
+                isLoggedIn ? const HomeScreen() : const OnboardingScreen(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
-              return FadeTransition(opacity: animation, child: child);
+              return FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                ),
+                child: child,
+              );
             },
             transitionDuration: const Duration(milliseconds: 380),
           ),
@@ -75,49 +159,42 @@ class _SplashScreenState extends State<SplashScreen>
       }
     });
 
-    // 2. Entrance Stagger Controller
+    // 3. Entrance Stagger Controller untuk elemen radar (850ms)
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 850),
     );
 
-    // Center coral disk (0ms - 450ms) dengan spring overshoot
     _centerScaleAnim = CurvedAnimation(
       parent: _entranceController,
       curve: const Interval(0.0, 0.45, curve: Curves.easeOutBack),
     );
 
-    // Tile 1 - HP (100ms - 550ms)
     _tile1ScaleAnim = CurvedAnimation(
       parent: _entranceController,
       curve: const Interval(0.10, 0.55, curve: Curves.easeOutBack),
     );
 
-    // Tile 2 - Dompet (200ms - 650ms)
     _tile2ScaleAnim = CurvedAnimation(
       parent: _entranceController,
       curve: const Interval(0.20, 0.65, curve: Curves.easeOutBack),
     );
 
-    // Tile 3 - Kunci (300ms - 750ms)
     _tile3ScaleAnim = CurvedAnimation(
       parent: _entranceController,
       curve: const Interval(0.30, 0.75, curve: Curves.easeOutBack),
     );
 
-    // Badge "Hilang" (350ms - 750ms)
     _badgeLostScaleAnim = CurvedAnimation(
       parent: _entranceController,
       curve: const Interval(0.35, 0.75, curve: Curves.easeOutBack),
     );
 
-    // Badge "Ditemukan" (450ms - 850ms)
     _badgeFoundScaleAnim = CurvedAnimation(
       parent: _entranceController,
       curve: const Interval(0.45, 0.85, curve: Curves.easeOutBack),
     );
 
-    // Text Fade & Slide (400ms - 850ms)
     _textFadeAnim = CurvedAnimation(
       parent: _entranceController,
       curve: const Interval(0.40, 0.85, curve: Curves.easeOutCubic),
@@ -132,19 +209,42 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    // 3. Idle Continuous Loop Controller (Floating physics & breathing radar)
+    // 4. Idle Floating & Breathing Loop (3200ms)
     _idleController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3200),
     )..repeat();
 
-    // Mulai animasi
-    _entranceController.forward();
-    _loadingController.forward();
+    // Trigger transisi entrance radar saat warna mulai hijau
+    _phaseController.addListener(() {
+      if (_phaseController.value >= 0.70 &&
+          !_entranceController.isAnimating &&
+          !_entranceController.isCompleted) {
+        _entranceController.forward();
+      }
+    });
+
+    // Jalankan loading bar setelah fase morphing selesai
+    _phaseController.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _loadingController.forward();
+      }
+    });
+
+    // Mulai animasi entrance
+    _phaseController.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    precacheImage(const AssetImage('assets/images/logo_findit.png'), context)
+        .catchError((_) {});
   }
 
   @override
   void dispose() {
+    _phaseController.dispose();
     _loadingController.dispose();
     _entranceController.dispose();
     _idleController.dispose();
@@ -156,710 +256,750 @@ class _SplashScreenState extends State<SplashScreen>
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final topInset = MediaQuery.paddingOf(context).top;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Color(0xFF12312E),
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
-      child: Scaffold(
-        resizeToAvoidBottomInset: false,
-        backgroundColor: const Color(0xFF12312E), // Canvas Dark Figma
-        body: SizedBox.expand(
-          child: Container(
-            color: const Color(0xFF12312E), // Solid edge-to-edge
-            child: ClipRect(
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        _phaseController,
+        _loadingController,
+        _entranceController,
+        _idleController,
+      ]),
+      builder: (context, child) {
+        final currentColor = _bgColorAnim.value ?? const Color(0xFFFBF8F3);
+        final isWhiteVisible = _phaseController.value < 0.94;
+        final isGreenVisible = _phaseController.value >= 0.65;
+        final t = _idleController.value;
+
+        // Status bar ikut menyesuaikan warna secara dinamis
+        final isDarkTheme = _phaseController.value > 0.75;
+        SystemChrome.setSystemUIOverlayStyle(
+          SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness:
+                isDarkTheme ? Brightness.light : Brightness.dark,
+            systemNavigationBarColor: currentColor,
+            systemNavigationBarIconBrightness:
+                isDarkTheme ? Brightness.light : Brightness.dark,
+          ),
+        );
+
+        // Osilasi floating harmonik out-of-phase
+        final floatTile1 = math.sin(t * 2 * math.pi) * 3.5;
+        final floatTile2 = math.sin((t + 0.33) * 2 * math.pi) * 4.0;
+        final floatTile3 = math.sin((t + 0.66) * 2 * math.pi) * 3.8;
+
+        // Breathing subtle radar (skala 0.985 - 1.015)
+        final radarScale = 1.0 + (math.sin(t * 2 * math.pi) * 0.015);
+        final radarOpacityPulse = 0.88 + (math.sin(t * 2 * math.pi) * 0.12);
+
+        return Scaffold(
+          resizeToAvoidBottomInset: false,
+          backgroundColor: currentColor,
+          body: SizedBox.expand(
+            child: Container(
+              color: currentColor, // Mencegah celah putih subpixel
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final screenHeight = constraints.maxHeight;
                   final screenWidth = constraints.maxWidth;
 
-                  return AnimatedBuilder(
-                    animation: _idleController,
-                    builder: (context, child) {
-                      final t = _idleController.value;
-
-                      // Nilai osilasi harmonik floating out-of-phase (gerakan naik-turun halus)
-                      final floatTile1 = math.sin(t * 2 * math.pi) * 3.5;
-                      final floatTile2 =
-                          math.sin((t + 0.33) * 2 * math.pi) * 4.0;
-                      final floatTile3 =
-                          math.sin((t + 0.66) * 2 * math.pi) * 3.8;
-
-                      // Breathing subtle untuk gelombang radar (skala 0.985 - 1.015)
-                      final radarScale =
-                          1.0 + (math.sin(t * 2 * math.pi) * 0.015);
-                      final radarOpacityPulse =
-                          0.88 + (math.sin(t * 2 * math.pi) * 0.12);
-
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          // 1. Glow Teal (Kanan Atas: 320x320, #1F7A6B opacity 0.28)
-                          Positioned(
-                            top: -100,
-                            left: screenWidth * 0.55,
-                            child: Container(
-                              width: 320,
-                              height: 320,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: const Color(0xFF1F7A6D)
-                                    .withValues(alpha: 0.28),
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // LAYER 1: Radar Hijau Loading (Tampil saat transisi ke hijau)
+                      if (isGreenVisible)
+                        Opacity(
+                          opacity: _radarFadeInAnim.value.clamp(0.0, 1.0),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              // 1. Glow Teal (Kanan Atas)
+                              Positioned(
+                                top: -100,
+                                left: screenWidth * 0.55,
+                                child: Container(
+                                  width: 320,
+                                  height: 320,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: const Color(0xFF1F7A6D)
+                                        .withValues(alpha: 0.28),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
 
-                          // 2. Glow Coral (Kiri Bawah: 300x300, #F2603F opacity 0.20)
-                          Positioned(
-                            bottom: -60,
-                            left: -120,
-                            child: Container(
-                              width: 300,
-                              height: 300,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: const Color(0xFFF2603F)
-                                    .withValues(alpha: 0.20),
+                              // 2. Glow Coral (Kiri Bawah)
+                              Positioned(
+                                bottom: -60,
+                                left: -120,
+                                child: Container(
+                                  width: 300,
+                                  height: 300,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: const Color(0xFFF2603F)
+                                        .withValues(alpha: 0.20),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
 
-                          // 3. Bintang / Dots Dekoratif Asli Figma (5 Titik tanpa warna putih)
-                          Positioned(
-                            top: topInset + (screenHeight * 0.08),
-                            left: 70,
-                            child: _buildSparkleDot(
-                              size: 8,
-                              color: const Color(0xFFFFE8A3),
-                            ),
-                          ),
-                          Positioned(
-                            top: topInset + (screenHeight * 0.11),
-                            right: 68,
-                            child: _buildSparkleDot(
-                              size: 6,
-                              color: const Color(0xFFBFE9DA),
-                            ),
-                          ),
-                          Positioned(
-                            top: topInset + (screenHeight * 0.28),
-                            left: 26,
-                            child: _buildSparkleDot(
-                              size: 6,
-                              color: const Color(0xFFBFE9DA),
-                            ),
-                          ),
-                          Positioned(
-                            top: topInset + (screenHeight * 0.42),
-                            right: 36,
-                            child: _buildSparkleDot(
-                              size: 8,
-                              color: const Color(0xFFFFE8A3),
-                            ),
-                          ),
-                          Positioned(
-                            top: topInset + (screenHeight * 0.62),
-                            left: 40,
-                            child: _buildSparkleDot(
-                              size: 7,
-                              color: const Color(0xFFFFD9CC),
-                            ),
-                          ),
-
-                          // 4. Area Visual Utama (Radar Gelombang, Kaca Pembesar, 3 Kartu & 2 Badges)
-                          Positioned(
-                            top: topInset + (screenHeight * 0.05),
-                            left: 0,
-                            right: 0,
-                            height: 380,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              clipBehavior: Clip.none,
-                              children: [
-                                // Gelombang 1 (Lingkaran luar: 300px, Stroke #F2603F opacity 0.14)
-                                Transform.scale(
-                                  scale: radarScale,
-                                  child: Opacity(
-                                    opacity: radarOpacityPulse.clamp(0.0, 1.0),
-                                    child: Container(
-                                      width: 300,
-                                      height: 300,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: const Color(0xFFF2603F)
-                                              .withValues(alpha: 0.14),
-                                          width: 2.0,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                              // 3. Sparkle Dots Asli Figma
+                              Positioned(
+                                top: topInset + (screenHeight * 0.08),
+                                left: 70,
+                                child: _buildSparkleDot(
+                                  size: 8,
+                                  color: const Color(0xFFFFE8A3),
                                 ),
-
-                                // Gelombang 2 (Lingkaran tengah: 230px, Stroke #F2603F opacity 0.26)
-                                Transform.scale(
-                                  scale: radarScale,
-                                  child: Container(
-                                    width: 230,
-                                    height: 230,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: const Color(0xFFF2603F)
-                                            .withValues(alpha: 0.26),
-                                        width: 2.0,
-                                      ),
-                                    ),
-                                  ),
+                              ),
+                              Positioned(
+                                top: topInset + (screenHeight * 0.11),
+                                right: 68,
+                                child: _buildSparkleDot(
+                                  size: 6,
+                                  color: const Color(0xFFBFE9DA),
                                 ),
-
-                                // Gelombang 3 (Lingkaran dalam: 170px, Stroke #BFE9DA opacity 0.42)
-                                Transform.scale(
-                                  scale: radarScale,
-                                  child: Container(
-                                    width: 170,
-                                    height: 170,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: const Color(0xFFBFE9DA)
-                                            .withValues(alpha: 0.42),
-                                        width: 2.0,
-                                      ),
-                                    ),
-                                  ),
+                              ),
+                              Positioned(
+                                top: topInset + (screenHeight * 0.28),
+                                left: 26,
+                                child: _buildSparkleDot(
+                                  size: 6,
+                                  color: const Color(0xFFBFE9DA),
                                 ),
-
-                                // Lingkaran Pusat Coral 124x124 dengan Glow Drop Shadow & Kaca Pembesar 3D
-                                ScaleTransition(
-                                  scale: _centerScaleAnim,
-                                  child: Container(
-                                    width: 124,
-                                    height: 124,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF2603F), // Coral
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFFF2603F)
-                                              .withValues(alpha: 0.50),
-                                          blurRadius: 40,
-                                          spreadRadius: 4,
-                                          offset: const Offset(0, 18),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Center(
-                                      child: CustomPaint(
-                                        size: const Size(64, 64),
-                                        painter:
-                                            _AppleMagnifyingGlassPainter(),
-                                      ),
-                                    ),
-                                  ),
+                              ),
+                              Positioned(
+                                top: topInset + (screenHeight * 0.42),
+                                right: 36,
+                                child: _buildSparkleDot(
+                                  size: 8,
+                                  color: const Color(0xFFFFE8A3),
                                 ),
-
-                                // Tile 1: HP Kuning (Atas tengah, rotate 5 deg + Idle Float)
-                                Positioned(
-                                  top: 4 + floatTile1,
-                                  child: ScaleTransition(
-                                    scale: _tile1ScaleAnim,
-                                    child: Transform.rotate(
-                                      angle: 5 * math.pi / 180,
-                                      child: Container(
-                                        width: 64,
-                                        height: 64,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFFE8A3), // Kuning
-                                          borderRadius:
-                                              BorderRadius.circular(22),
-                                          border: Border.all(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.35),
-                                            width: 1.2,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.16),
-                                              blurRadius: 16,
-                                              offset: const Offset(0, 10),
-                                            ),
-                                            BoxShadow(
-                                              color: const Color(0xFFFFE8A3)
-                                                  .withValues(alpha: 0.35),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Center(
-                                          child: CustomPaint(
-                                            size: const Size(30, 30),
-                                            painter: _ApplePhoneIconPainter(),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                              ),
+                              Positioned(
+                                top: topInset + (screenHeight * 0.62),
+                                left: 40,
+                                child: _buildSparkleDot(
+                                  size: 7,
+                                  color: const Color(0xFFFFD9CC),
                                 ),
+                              ),
 
-                                // Tile 2: Dompet Peach (Kiri, rotate -9 deg + Idle Float)
-                                Positioned(
-                                  left: (screenWidth / 2) - 165,
-                                  top: 55 + floatTile2,
-                                  child: ScaleTransition(
-                                    scale: _tile2ScaleAnim,
-                                    child: Transform.rotate(
-                                      angle: -9 * math.pi / 180,
-                                      child: Container(
-                                        width: 78,
-                                        height: 78,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFFD9CC), // Peach
-                                          borderRadius:
-                                              BorderRadius.circular(26),
-                                          border: Border.all(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.35),
-                                            width: 1.2,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.16),
-                                              blurRadius: 16,
-                                              offset: const Offset(0, 10),
-                                            ),
-                                            BoxShadow(
-                                              color: const Color(0xFFFFD9CC)
-                                                  .withValues(alpha: 0.35),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Center(
-                                          child: CustomPaint(
-                                            size: const Size(38, 38),
-                                            painter: _AppleWalletIconPainter(),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                // Tile 3: Kunci Mint (Kanan, rotate 8 deg + Idle Float)
-                                Positioned(
-                                  right: (screenWidth / 2) - 160,
-                                  top: 85 + floatTile3,
-                                  child: ScaleTransition(
-                                    scale: _tile3ScaleAnim,
-                                    child: Transform.rotate(
-                                      angle: 8 * math.pi / 180,
-                                      child: Container(
-                                        width: 76,
-                                        height: 76,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFBFE9DA), // Mint
-                                          borderRadius:
-                                              BorderRadius.circular(26),
-                                          border: Border.all(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.35),
-                                            width: 1.2,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.16),
-                                              blurRadius: 16,
-                                              offset: const Offset(0, 10),
-                                            ),
-                                            BoxShadow(
-                                              color: const Color(0xFFBFE9DA)
-                                                  .withValues(alpha: 0.35),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Center(
-                                          child: CustomPaint(
-                                            size: const Size(38, 38),
-                                            painter: _AppleKeyIconPainter(),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                // Pill "Hilang" (Kiri radar, rotate -6 deg)
-                                Positioned(
-                                  left: (screenWidth / 2) - 170,
-                                  top: 250,
-                                  child: ScaleTransition(
-                                    scale: _badgeLostScaleAnim,
-                                    child: Transform.rotate(
-                                      angle: -6 * math.pi / 180,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 16, vertical: 7),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFFE0D6), // lost-bg
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          border: Border.all(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.40),
-                                            width: 1.0,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.18),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 5),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Text(
-                                          'Hilang',
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w800,
-                                            color: const Color(0xFF9B2C12),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                // Pill "Ditemukan" (Kanan radar, rotate 5 deg)
-                                Positioned(
-                                  right: (screenWidth / 2) - 170,
-                                  top: 195,
-                                  child: ScaleTransition(
-                                    scale: _badgeFoundScaleAnim,
-                                    child: Transform.rotate(
-                                      angle: 5 * math.pi / 180,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 16, vertical: 7),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFCFEFE3), // found-bg
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          border: Border.all(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.40),
-                                            width: 1.0,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.18),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 5),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Text(
-                                          'Ditemukan',
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w800,
-                                            color: const Color(0xFF14573F),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // 5. Teks Brand & Tagline (Dengan Entrance Slide + Fade)
-                          Positioned(
-                            top: topInset + (screenHeight * 0.48),
-                            left: 24,
-                            right: 24,
-                            child: FadeTransition(
-                              opacity: _textFadeAnim,
-                              child: SlideTransition(
-                                position: _textSlideAnim,
-                                child: Column(
+                              // 4. Area Visual Radar (Kaca Pembesar & 3 Floating Tiles)
+                              Positioned(
+                                top: topInset + (screenHeight * 0.05),
+                                left: 0,
+                                right: 0,
+                                height: 380,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  clipBehavior: Clip.none,
                                   children: [
-                                    RichText(
-                                      textAlign: TextAlign.center,
-                                      text: TextSpan(
-                                        style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 42,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: -1.2,
+                                    // Gelombang Luar: 300px
+                                    Transform.scale(
+                                      scale: radarScale,
+                                      child: Opacity(
+                                        opacity:
+                                            radarOpacityPulse.clamp(0.0, 1.0),
+                                        child: Container(
+                                          width: 300,
+                                          height: 300,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: const Color(0xFFF2603F)
+                                                  .withValues(alpha: 0.14),
+                                              width: 2.0,
+                                            ),
+                                          ),
                                         ),
-                                        children: const [
-                                          TextSpan(
-                                            text: 'FindIt',
-                                            style: TextStyle(
-                                                color: Color(0xFFFBF8F3)),
-                                          ),
-                                          TextSpan(
-                                            text: ' Campus',
-                                            style: TextStyle(
-                                                color: Color(0xFFF2603F)),
-                                          ),
-                                        ],
                                       ),
                                     ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      'Hilang? Temukan.\nMenemukan? Kembalikan.',
-                                      textAlign: TextAlign.center,
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                        height: 1.5,
-                                        color: const Color(0xFFBFE9DA), // Mint text
+
+                                    // Gelombang Tengah: 230px
+                                    Transform.scale(
+                                      scale: radarScale,
+                                      child: Container(
+                                        width: 230,
+                                        height: 230,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: const Color(0xFFF2603F)
+                                                .withValues(alpha: 0.26),
+                                            width: 2.0,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Gelombang Dalam: 170px
+                                    Transform.scale(
+                                      scale: radarScale,
+                                      child: Container(
+                                        width: 170,
+                                        height: 170,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: const Color(0xFFBFE9DA)
+                                                .withValues(alpha: 0.42),
+                                            width: 2.0,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Lingkaran Pusat Coral 124x124 dengan Kaca Pembesar 3D
+                                    ScaleTransition(
+                                      scale: _centerScaleAnim,
+                                      child: Container(
+                                        width: 124,
+                                        height: 124,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF2603F),
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFFF2603F)
+                                                  .withValues(alpha: 0.50),
+                                              blurRadius: 40,
+                                              spreadRadius: 4,
+                                              offset: const Offset(0, 18),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Center(
+                                          child: CustomPaint(
+                                            size: const Size(64, 64),
+                                            painter:
+                                                _AppleMagnifyingGlassPainter(),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Tile 1: HP Kuning (Atas tengah)
+                                    Positioned(
+                                      top: 4 + floatTile1,
+                                      child: ScaleTransition(
+                                        scale: _tile1ScaleAnim,
+                                        child: Transform.rotate(
+                                          angle: 5 * math.pi / 180,
+                                          child: Container(
+                                            width: 64,
+                                            height: 64,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFFFE8A3),
+                                              borderRadius:
+                                                  BorderRadius.circular(22),
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.35),
+                                                width: 1.2,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.16),
+                                                  blurRadius: 16,
+                                                  offset: const Offset(0, 10),
+                                                ),
+                                                BoxShadow(
+                                                  color: const Color(0xFFFFE8A3)
+                                                      .withValues(alpha: 0.35),
+                                                  blurRadius: 10,
+                                                  offset: const Offset(0, 4),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Center(
+                                              child: CustomPaint(
+                                                size: const Size(30, 30),
+                                                painter:
+                                                    _ApplePhoneIconPainter(),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Tile 2: Dompet Peach (Kiri)
+                                    Positioned(
+                                      left: (screenWidth / 2) - 165,
+                                      top: 55 + floatTile2,
+                                      child: ScaleTransition(
+                                        scale: _tile2ScaleAnim,
+                                        child: Transform.rotate(
+                                          angle: -9 * math.pi / 180,
+                                          child: Container(
+                                            width: 78,
+                                            height: 78,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFFFD9CC),
+                                              borderRadius:
+                                                  BorderRadius.circular(26),
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.35),
+                                                width: 1.2,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.16),
+                                                  blurRadius: 16,
+                                                  offset: const Offset(0, 10),
+                                                ),
+                                                BoxShadow(
+                                                  color: const Color(0xFFFFD9CC)
+                                                      .withValues(alpha: 0.35),
+                                                  blurRadius: 10,
+                                                  offset: const Offset(0, 4),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Center(
+                                              child: CustomPaint(
+                                                size: const Size(38, 38),
+                                                painter:
+                                                    _AppleWalletIconPainter(),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Tile 3: Kunci Mint (Kanan)
+                                    Positioned(
+                                      right: (screenWidth / 2) - 160,
+                                      top: 85 + floatTile3,
+                                      child: ScaleTransition(
+                                        scale: _tile3ScaleAnim,
+                                        child: Transform.rotate(
+                                          angle: 8 * math.pi / 180,
+                                          child: Container(
+                                            width: 76,
+                                            height: 76,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFBFE9DA),
+                                              borderRadius:
+                                                  BorderRadius.circular(26),
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.35),
+                                                width: 1.2,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.16),
+                                                  blurRadius: 16,
+                                                  offset: const Offset(0, 10),
+                                                ),
+                                                BoxShadow(
+                                                  color: const Color(0xFFBFE9DA)
+                                                      .withValues(alpha: 0.35),
+                                                  blurRadius: 10,
+                                                  offset: const Offset(0, 4),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Center(
+                                              child: CustomPaint(
+                                                size: const Size(38, 38),
+                                                painter: _AppleKeyIconPainter(),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Pill "Hilang" (Kiri radar)
+                                    Positioned(
+                                      left: (screenWidth / 2) - 170,
+                                      top: 250,
+                                      child: ScaleTransition(
+                                        scale: _badgeLostScaleAnim,
+                                        child: Transform.rotate(
+                                          angle: -6 * math.pi / 180,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 7,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFFFD9CC),
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.45),
+                                                width: 1.0,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.14),
+                                                  blurRadius: 12,
+                                                  offset: const Offset(0, 5),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Text(
+                                              'Hilang',
+                                              style:
+                                                  GoogleFonts.plusJakartaSans(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w800,
+                                                color: const Color(0xFF9B2C12),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Pill "Ditemukan" (Kanan radar)
+                                    Positioned(
+                                      right: (screenWidth / 2) - 165,
+                                      top: 195,
+                                      child: ScaleTransition(
+                                        scale: _badgeFoundScaleAnim,
+                                        child: Transform.rotate(
+                                          angle: 4 * math.pi / 180,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 7,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFBFE9DA),
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.45),
+                                                width: 1.0,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.14),
+                                                  blurRadius: 12,
+                                                  offset: const Offset(0, 5),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Text(
+                                              'Ditemukan',
+                                              style:
+                                                  GoogleFonts.plusJakartaSans(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w800,
+                                                color: const Color(0xFF14573F),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                          ),
 
-                          // 6. Garis Oren Animasi Loading (Bawah - Bersih & Rapi tanpa footer kelompok)
-                          Positioned(
-                            bottom: bottomInset + 36,
-                            left: 24,
-                            right: 24,
-                            child: Center(
-                              child: Container(
-                                width: 160,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFBFE9DA)
-                                      .withValues(alpha: 0.65), // Mint Track Figma
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                                alignment: Alignment.centerLeft,
-                                child: AnimatedBuilder(
-                                  animation: _loadingAnimation,
-                                  builder: (context, child) {
-                                    return Container(
-                                      width: 160 * _loadingAnimation.value,
-                                      height: 6,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF2603F), // Coral Oren Figma
-                                        borderRadius:
-                                            BorderRadius.circular(3),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: const Color(0xFFF2603F)
-                                                .withValues(alpha: 0.75),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 1),
+                              // 5. Teks Brand FindIT Campus
+                              Positioned(
+                                top: topInset + (screenHeight * 0.48),
+                                left: 24,
+                                right: 24,
+                                child: FadeTransition(
+                                  opacity: _textFadeAnim,
+                                  child: SlideTransition(
+                                    position: _textSlideAnim,
+                                    child: Column(
+                                      children: [
+                                        RichText(
+                                          textAlign: TextAlign.center,
+                                          text: TextSpan(
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 42,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: -1.2,
+                                            ),
+                                            children: const [
+                                              TextSpan(
+                                                text: 'FindIt',
+                                                style: TextStyle(
+                                                    color: Color(0xFFFBF8F3)),
+                                              ),
+                                              TextSpan(
+                                                text: ' Campus',
+                                                style: TextStyle(
+                                                    color: Color(0xFFF2603F)),
+                                              ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          'Hilang? Temukan.\nMenemukan? Kembalikan.',
+                                          textAlign: TextAlign.center,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w500,
+                                            height: 1.5,
+                                            color: const Color(0xFFBFE9DA),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              // 6. Garis Oren Animasi Loading (Bawah)
+                              Positioned(
+                                bottom: bottomInset + 36,
+                                left: 24,
+                                right: 24,
+                                child: Center(
+                                  child: Container(
+                                    width: 160,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFBFE9DA)
+                                          .withValues(alpha: 0.65),
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                    alignment: Alignment.centerLeft,
+                                    child: AnimatedBuilder(
+                                      animation: _loadingAnimation,
+                                      builder: (context, child) {
+                                        return Container(
+                                          width: 160 * _loadingAnimation.value,
+                                          height: 6,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFF2603F),
+                                            borderRadius:
+                                                BorderRadius.circular(3),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: const Color(0xFFF2603F)
+                                                    .withValues(alpha: 0.75),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                      // LAYER 2: Logo Resmi FindIT Campus (Layar Putih Phase 1)
+                      if (isWhiteVisible)
+                        Center(
+                          child: Transform.scale(
+                            scale: _logoEntranceScaleAnim.value *
+                                _logoExitScaleAnim.value,
+                            child: Opacity(
+                              opacity: (_logoEntranceOpacityAnim.value *
+                                      _logoExitOpacityAnim.value)
+                                  .clamp(0.0, 1.0),
+                              child: SizedBox(
+                                width: 275,
+                                height: 275,
+                                child: Image.asset(
+                                  'assets/images/logo_findit.png',
+                                  fit: BoxFit.contain,
+                                  filterQuality: FilterQuality.high,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Container(
+                                          width: 96,
+                                          height: 96,
+                                          decoration: const BoxDecoration(
+                                            color: Color(0xFF12312E),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.search_rounded,
+                                            color: Color(0xFF1F7A6D),
+                                            size: 52,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 18),
+                                        Text(
+                                          'FindIT Campus',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.w800,
+                                            color: const Color(0xFF12312E),
+                                          ),
+                                        ),
+                                      ],
                                     );
                                   },
                                 ),
                               ),
                             ),
                           ),
-                        ],
-                      );
-                    },
+                        ),
+                    ],
                   );
                 },
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildSparkleDot({required double size, required Color color}) {
+  // Builder untuk Sparkle Dot
+  Widget _buildSparkleDot({
+    required double size,
+    required Color color,
+  }) {
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.65),
+            blurRadius: size * 1.5,
+            spreadRadius: 1,
+          ),
+        ],
       ),
     );
   }
 }
 
 // =============================================================================
-// IKON-IKON REFINED APPLE-DESIGN & ANTI-UI-SLOP
-// Menghindari tampilan flat garis generik AI; menggunakan proporsi elegan,
-// detail hardware tactile, dan line-weight terkalibrasi.
+// APPLE DESIGN CUSTOM PAINTERS: Kaca Pembesar 3D, HP, Dompet & Kunci
 // =============================================================================
 
-/// Ikon Kaca Pembesar 3D Bergaya Apple (Frosted Translucent Lens, Silver Rim, Bevel, Specular)
 class _AppleMagnifyingGlassPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.42, size.height * 0.42);
-    final radius = size.width * 0.28;
+    final cx = size.width * 0.44;
+    final cy = size.height * 0.44;
+    final radius = size.width * 0.32;
 
-    // 1. Gagang Kaca Pembesar Ergonomis (Sudut 45 derajat)
-    final handlePaint = Paint()
-      ..color = const Color(0xFF1E293B)
-      ..strokeWidth = 8.5
-      ..strokeCap = StrokeCap.round;
-
-    final handleStart = center + const Offset(14, 14);
-    final handleEnd = center + const Offset(27, 27);
-    canvas.drawLine(handleStart, handleEnd, handlePaint);
-
-    // Kilauan highlights subtle pada gagang (Apple style tactile sheen)
-    final handleSheenPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.22)
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      handleStart + const Offset(-1, 1),
-      handleEnd + const Offset(-1, 1),
-      handleSheenPaint,
-    );
-
-    // Titanium Ferrule (Cincin penyambung antara rim dan gagang)
-    final ferrulePaint = Paint()
-      ..color = const Color(0xFF94A3B8)
-      ..strokeWidth = 9.5
-      ..strokeCap = StrokeCap.butt;
-    final ferruleEnd = center + const Offset(17.5, 17.5);
-    canvas.drawLine(handleStart, ferruleEnd, ferrulePaint);
-
-    // 2. Lensa Peach Translucent dengan Gradien Kedalaman
-    final lensGradient = RadialGradient(
-      center: const Alignment(-0.35, -0.35),
-      radius: 0.9,
-      colors: [
-        const Color(0xFFFFEDE6), // Inti pantulan terang
-        const Color(0xFFFFD9CC), // Warna peach Figma
-        const Color(0xFFF7BFAE), // Bayangan tepi lensa
-      ],
-      stops: const [0.0, 0.65, 1.0],
-    );
+    final lensRect = Rect.fromCircle(center: Offset(cx, cy), radius: radius);
     final lensPaint = Paint()
-      ..shader = lensGradient.createShader(
-        Rect.fromCircle(center: center, radius: radius),
-      )
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, radius, lensPaint);
+      ..shader = const RadialGradient(
+        center: Alignment(-0.35, -0.35),
+        radius: 0.95,
+        colors: [
+          Color(0xFFFFFFFF),
+          Color(0xFFE8F5F1),
+          Color(0xFFCFEFE3),
+        ],
+        stops: [0.0, 0.60, 1.0],
+      ).createShader(lensRect);
+    canvas.drawCircle(Offset(cx, cy), radius, lensPaint);
 
-    // 3. Highlight Specular Kaca (Kilauan cahaya bulan sabit di kiri atas)
+    final rimPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.6;
+    canvas.drawCircle(Offset(cx, cy), radius, rimPaint);
+
+    final highlightPath = Path()
+      ..addArc(
+        Rect.fromCircle(center: Offset(cx, cy), radius: radius - 3.5),
+        -math.pi * 0.85,
+        math.pi * 0.55,
+      );
     final highlightPaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.85)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.2;
+    canvas.drawPath(highlightPath, highlightPaint);
 
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius * 0.68),
-      -2.45,
-      1.35,
-      false,
-      highlightPaint,
+    final handleStart = Offset(
+      cx + radius * math.cos(math.pi / 4),
+      cy + radius * math.sin(math.pi / 4),
+    );
+    final handleEnd = Offset(size.width * 0.88, size.height * 0.88);
+
+    final shadowPaint = Paint()
+      ..color = Colors.black.withValues(alpha: 0.28)
+      ..strokeWidth = 7.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      handleStart + const Offset(1.5, 2.0),
+      handleEnd + const Offset(1.5, 2.0),
+      shadowPaint,
     );
 
-    // Titik kilauan specular mikro kedua (Apple glass characteristic)
-    final miniDotPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.70)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center + const Offset(-7, -7), 1.2, miniDotPaint);
+    final handlePaint = Paint()
+      ..color = const Color(0xFF12312E)
+      ..strokeWidth = 6.2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(handleStart, handleEnd, handlePaint);
 
-    // 4. Bingkai Rim Metalik Silver Presisi
-    final rimPaint = Paint()
-      ..color = const Color(0xFFF1F5F9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.6;
-    canvas.drawCircle(center, radius, rimPaint);
-
-    // Cincin bevel tipis di sisi luar rim
-    final outerBevelPaint = Paint()
-      ..color = const Color(0xFF94A3B8).withValues(alpha: 0.40)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-    canvas.drawCircle(center, radius + 1.8, outerBevelPaint);
+    final gripPaint = Paint()
+      ..color = const Color(0xFF1F7A6D)
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round;
+    final gripStart = handleStart + const Offset(5.0, 5.0);
+    final gripEnd = handleEnd - const Offset(3.0, 3.0);
+    canvas.drawLine(gripStart, gripEnd, gripPaint);
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Ikon Smartphone Bergaya Apple SF Symbols (Proporsi Golden Ratio, Bezel Elegan, Dynamic Island)
 class _ApplePhoneIconPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final strokePaint = Paint()
       ..color = const Color(0xFF12312E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
+      ..strokeWidth = 2.4
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // Body Smartphone: w: 14.5, h: 25.5, radius: 4.2
-    final rect = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height / 2),
-      width: 14.5,
-      height: 25.5,
+    final phoneRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        size.width * 0.22,
+        size.height * 0.12,
+        size.width * 0.56,
+        size.height * 0.76,
+      ),
+      const Radius.circular(8.0),
     );
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(4.2));
-    canvas.drawRRect(rrect, strokePaint);
+    canvas.drawRRect(phoneRect, strokePaint);
 
-    // Dynamic Island / Pill Speaker di bagian atas
-    final pillPaint = Paint()
-      ..color = const Color(0xFF12312E)
-      ..style = PaintingStyle.fill;
-    final pillRect = Rect.fromCenter(
-      center: Offset(size.width / 2, rect.top + 3.2),
-      width: 4.4,
-      height: 1.5,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(pillRect, const Radius.circular(1.0)),
-      pillPaint,
-    );
-
-    // Home indicator bar di bagian bawah
-    final indicatorPaint = Paint()
-      ..color = const Color(0xFF12312E)
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
     canvas.drawLine(
-      Offset(size.width / 2 - 2.8, rect.bottom - 2.8),
-      Offset(size.width / 2 + 2.8, rect.bottom - 2.8),
-      indicatorPaint,
+      Offset(size.width * 0.42, size.height * 0.22),
+      Offset(size.width * 0.58, size.height * 0.22),
+      strokePaint..strokeWidth = 2.2,
     );
 
-    // Layar display subtle (memberikan kedalaman tanpa menjadi berlebihan)
-    final screenBezel = Paint()
-      ..color = const Color(0xFF12312E).withValues(alpha: 0.12)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
-    final screenRect = Rect.fromLTWH(
-      rect.left + 1.4,
-      rect.top + 5.5,
-      rect.width - 2.8,
-      rect.height - 10.0,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(screenRect, const Radius.circular(1.8)),
-      screenBezel,
+    canvas.drawCircle(
+      Offset(size.width * 0.50, size.height * 0.76),
+      1.8,
+      Paint()..color = const Color(0xFF12312E),
     );
   }
 
@@ -867,114 +1007,78 @@ class _ApplePhoneIconPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Ikon Dompet Kartu Bergaya Apple Wallet / Leather Cardholder (Lipatan Halus, Card Slot, Hardware Clasp)
 class _AppleWalletIconPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final strokePaint = Paint()
       ..color = const Color(0xFF12312E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
+      ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    final center = Offset(size.width / 2, size.height / 2);
-
-    // 1. Body Dompet Utama (Rounded Rect Proporsional 28x20, r: 5.5)
-    final walletRect = Rect.fromCenter(
-      center: center + const Offset(0, 1),
-      width: 28.0,
-      height: 20.0,
+    final bodyRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        size.width * 0.14,
+        size.height * 0.22,
+        size.width * 0.72,
+        size.height * 0.56,
+      ),
+      const Radius.circular(9.0),
     );
-    final walletRRect =
-        RRect.fromRectAndRadius(walletRect, const Radius.circular(5.5));
-    canvas.drawRRect(walletRRect, strokePaint);
+    canvas.drawRRect(bodyRect, strokePaint);
 
-    // 2. Garis Lipatan / Slot Kartu di Bagian Atas
-    final slotPath = Path()
-      ..moveTo(walletRect.left + 3.0, walletRect.top + 6.0)
-      ..cubicTo(
-        walletRect.left + 10.0,
-        walletRect.top + 7.5,
-        walletRect.right - 10.0,
-        walletRect.top + 7.5,
-        walletRect.right - 3.0,
-        walletRect.top + 6.0,
+    final flapPath = Path()
+      ..moveTo(size.width * 0.14, size.height * 0.38)
+      ..quadraticBezierTo(
+        size.width * 0.48,
+        size.height * 0.52,
+        size.width * 0.86,
+        size.height * 0.38,
       );
-    final slotPaint = Paint()
-      ..color = const Color(0xFF12312E)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(slotPath, slotPaint);
+    canvas.drawPath(flapPath, strokePaint);
 
-    // 3. Clasp Lid / Tab Kancing Dompet di Kanan
-    final claspRect = Rect.fromCenter(
-      center: Offset(walletRect.right - 2.5, walletRect.center.dy + 1),
-      width: 7.0,
-      height: 8.5,
+    canvas.drawCircle(
+      Offset(size.width * 0.70, size.height * 0.50),
+      2.4,
+      Paint()..color = const Color(0xFF9B2C12),
     );
-    final claspRRect =
-        RRect.fromRectAndRadius(claspRect, const Radius.circular(3.0));
-
-    // Fill pembersih agar garis belakang tab tidak tembus
-    final claspBg = Paint()
-      ..color = const Color(0xFFFFD9CC)
-      ..style = PaintingStyle.fill;
-    canvas.drawRRect(claspRRect, claspBg);
-    canvas.drawRRect(claspRRect, strokePaint);
-
-    // Kancing Hardware Stud Kuningan di Tengah Clasp
-    final studPaint = Paint()
-      ..color = const Color(0xFF12312E)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(claspRect.center, 1.2, studPaint);
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Ikon Kunci Bergaya Apple SF Symbols (Precision-Machined Key Head, Stepped Teeth, Golden Ratio)
 class _AppleKeyIconPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final strokePaint = Paint()
       ..color = const Color(0xFF12312E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
+      ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    final centerY = size.height / 2;
-
-    // 1. Kepala Kunci (Circular Bow) di Sisi Kiri
-    final headCenter = Offset(size.width * 0.32, centerY);
-    const headRadius = 6.2;
-    canvas.drawCircle(headCenter, headRadius, strokePaint);
-
-    // Lubang Gantungan Kunci di Bagian Tengah Kepala
-    final holePaint = Paint()
-      ..color = const Color(0xFF12312E)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(headCenter, 2.0, holePaint);
-
-    // 2. Batang Poros Kunci (Key Shaft) Mendatar ke Kanan
-    final shaftStart = headCenter + const Offset(headRadius, 0);
-    final shaftEnd = Offset(size.width * 0.82, centerY);
-    canvas.drawLine(shaftStart, shaftEnd, strokePaint);
-
-    // 3. Dua Gerigi Kunci Presisi (Stepped Bit Teeth) ke Arah Bawah
-    // Gerigi 1 (Panjang)
-    canvas.drawLine(
-      Offset(shaftEnd.dx - 8.0, centerY),
-      Offset(shaftEnd.dx - 8.0, centerY + 5.2),
+    canvas.drawCircle(
+      Offset(size.width * 0.36, size.height * 0.50),
+      size.width * 0.18,
       strokePaint,
     );
-    // Gerigi 2 (Pendek)
+
     canvas.drawLine(
-      Offset(shaftEnd.dx - 2.5, centerY),
-      Offset(shaftEnd.dx - 2.5, centerY + 3.8),
+      Offset(size.width * 0.54, size.height * 0.50),
+      Offset(size.width * 0.84, size.height * 0.50),
+      strokePaint,
+    );
+
+    canvas.drawLine(
+      Offset(size.width * 0.72, size.height * 0.50),
+      Offset(size.width * 0.72, size.height * 0.64),
+      strokePaint,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.82, size.height * 0.50),
+      Offset(size.width * 0.82, size.height * 0.60),
       strokePaint,
     );
   }
