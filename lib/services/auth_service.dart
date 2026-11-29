@@ -219,9 +219,42 @@ class AuthService extends ChangeNotifier {
   UserModel? _currentUser;
   bool _isGuest = false;
 
-  bool get isLoggedIn => !_isGuest && (_currentUser != null || _auth?.currentUser != null);
-  bool get isGuest => _isGuest;
+  bool get isGuest =>
+      _isGuest ||
+      (_auth != null &&
+          (_auth!.currentUser == null || _auth!.currentUser!.isAnonymous));
+  bool get isLoggedIn =>
+      !isGuest &&
+      (_currentUser != null ||
+          (_auth?.currentUser != null && !_auth!.currentUser!.isAnonymous));
   UserModel? get currentUser => _currentUser;
+
+  String? get currentUid => _auth?.currentUser?.uid ?? _currentUser?.uid;
+
+  String get currentDisplayName {
+    if (_currentUser != null && _currentUser!.nama.trim().isNotEmpty) {
+      return _currentUser!.nama.trim();
+    }
+    final fbName = _auth?.currentUser?.displayName;
+    if (fbName != null && fbName.trim().isNotEmpty) {
+      return fbName.trim();
+    }
+    return 'Civitas UNESA';
+  }
+
+  String get currentRole {
+    if (_currentUser != null && _currentUser!.peran.trim().isNotEmpty) {
+      return _currentUser!.peran.trim();
+    }
+    return 'Mahasiswa UNESA';
+  }
+
+  String? get currentPhotoUrl {
+    if (_currentUser != null && _currentUser!.photoUrl.trim().isNotEmpty) {
+      return _currentUser!.photoUrl.trim();
+    }
+    return _auth?.currentUser?.photoURL;
+  }
 
   /// Nama sapaan real-time untuk header Beranda ("Halo, ...")
   String get displaySapaan {
@@ -242,16 +275,21 @@ class AuthService extends ChangeNotifier {
         // Cek awal jika sudah ada currentUser dari session sebelumnya
         final initialUser = auth.currentUser;
         if (initialUser != null) {
-          _isGuest = false;
-          _currentUser = UserModel(
-            uid: initialUser.uid,
-            nama: initialUser.displayName ??
-                (initialUser.email?.split('@').first ?? 'Pengguna'),
-            email: initialUser.email ?? '',
-            whatsapp: '',
-            photoUrl: initialUser.photoURL ?? '',
-          );
-          _listenToUserDoc(initialUser.uid, initialUser);
+          if (initialUser.isAnonymous) {
+            _isGuest = true;
+            _currentUser = null;
+          } else {
+            _isGuest = false;
+            _currentUser = UserModel(
+              uid: initialUser.uid,
+              nama: initialUser.displayName ??
+                  (initialUser.email?.split('@').first ?? 'Pengguna'),
+              email: initialUser.email ?? '',
+              whatsapp: '',
+              photoUrl: initialUser.photoURL ?? '',
+            );
+            _listenToUserDoc(initialUser.uid, initialUser);
+          }
         }
 
         _authSubscription = auth.authStateChanges().listen((firebaseUser) {
@@ -262,6 +300,12 @@ class AuthService extends ChangeNotifier {
               _currentUser = null;
               notifyListeners();
             }
+          } else if (firebaseUser.isAnonymous) {
+            _userDocSubscription?.cancel();
+            _userDocSubscription = null;
+            _isGuest = true;
+            _currentUser = null;
+            notifyListeners();
           } else {
             _isGuest = false;
             _listenToUserDoc(firebaseUser.uid, firebaseUser);
@@ -405,10 +449,23 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Masuk sebagai Tamu (Guest Mode)
-  void signInAsGuest() {
+  /// Masuk sebagai Tamu (Guest Mode — hanya baca/jelajah, posting wajib login)
+  Future<void> signInAsGuest() async {
     _isGuest = true;
     _currentUser = null;
+    final auth = _auth;
+    if (auth != null) {
+      try {
+        if (auth.currentUser != null && !auth.currentUser!.isAnonymous) {
+          await auth.signOut();
+        }
+        if (auth.currentUser == null) {
+          await auth.signInAnonymously();
+        }
+      } catch (e) {
+        debugPrint('[AuthService] Guest anonymous auth notice: $e');
+      }
+    }
     notifyListeners();
   }
 

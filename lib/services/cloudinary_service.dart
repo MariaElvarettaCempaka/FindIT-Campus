@@ -14,55 +14,79 @@ class CloudinaryService {
   static const String uploadUrl =
       'https://api.cloudinary.com/v1_1/$cloudName/image/upload';
 
-  /// Batas ukuran maksimal gambar profil: 2 MB (dalam bytes)
-  static const int maxFileSizeInBytes = 2 * 1024 * 1024;
+  /// Batas ukuran maksimal gambar profil (2 MB) dan foto laporan (5 MB)
+  static const int maxProfileFileSizeInBytes = 2 * 1024 * 1024;
+  static const int maxFileSizeInBytes = maxProfileFileSizeInBytes;
+  static const int maxReportFileSizeInBytes = 5 * 1024 * 1024;
 
   /// Daftar ekstensi yang diizinkan: PNG, JPG, JPEG
   static const List<String> allowedExtensions = ['png', 'jpg', 'jpeg'];
 
   /// Memvalidasi format dan ukuran file XFile
-  static String? validateImageFile(XFile file, int byteLength) {
+  static String? validateImageFile(
+    XFile file,
+    int byteLength, {
+    int maxFileSize = maxFileSizeInBytes,
+  }) {
     final fileName = file.name.toLowerCase();
     final ext = fileName.contains('.') ? fileName.split('.').last : '';
 
-    if (!allowedExtensions.contains(ext)) {
+    if (ext.isNotEmpty && !allowedExtensions.contains(ext)) {
       return 'Format file tidak didukung. Harap pilih gambar berekstensi PNG, JPG, atau JPEG.';
     }
 
-    if (byteLength > maxFileSizeInBytes) {
+    if (byteLength > maxFileSize) {
+      final maxMb = (maxFileSize / (1024 * 1024)).round();
       final sizeInMb = (byteLength / (1024 * 1024)).toStringAsFixed(1);
-      return 'Ukuran file ($sizeInMb MB) melebihi batas maksimal 2 MB.';
+      return 'Ukuran file ($sizeInMb MB) melebihi batas maksimal $maxMb MB.';
     }
 
     return null;
   }
 
-  /// Mengoptimalkan URL Cloudinary untuk avatar profil:
-  /// - c_fill,g_face,w_400,h_400: Deteksi wajah otomatis (AI smart crop) dan crop proporsional 400x400
-  /// - q_auto: Kompresi cerdas Cloudinary (mengurangi ukuran file hingga 80% tanpa mengurangi ketajaman)
-  /// - f_auto: Format gambar otomatis tercanggih (WebP/AVIF pada browser & HP yang mendukung)
-  static String getOptimizedProfileUrl(String rawUrl, {int size = 400}) {
+  /// Mengoptimalkan URL gambar terkompresi (`q_auto,f_auto`):
+  /// - [isProfileAvatar] = true -> crop fokus wajah proporsional 400x400
+  /// - [isProfileAvatar] = false -> pertahankan bentuk utuh barang (maks 1280px)
+  static String getOptimizedImageUrl(
+    String rawUrl, {
+    bool isProfileAvatar = true,
+    int size = 400,
+  }) {
     if (!rawUrl.contains('cloudinary.com') || !rawUrl.contains('/upload/')) {
       return rawUrl;
     }
-    if (rawUrl.contains('q_auto') || rawUrl.contains('c_fill')) {
+    if (rawUrl.contains('q_auto')) {
       return rawUrl;
     }
-    final transformation = 'c_fill,g_face,w_$size,h_$size,q_auto,f_auto';
+    final transformation = isProfileAvatar
+        ? 'c_fill,g_face,w_$size,h_$size,q_auto,f_auto'
+        : 'c_limit,w_1280,h_1280,q_auto,f_auto';
     return rawUrl.replaceFirst('/upload/', '/upload/$transformation/');
   }
 
-  /// Mengunggah gambar (XFile) ke Cloudinary secara unsigned
-  /// Mengembalikan URL gambar HTTPS terkompresi & teroptimasi (q_auto, f_auto, face crop)
+  /// Alias kompatibilitas untuk optimasi avatar profil
+  static String getOptimizedProfileUrl(String rawUrl, {int size = 400}) {
+    return getOptimizedImageUrl(rawUrl, isProfileAvatar: true, size: size);
+  }
+
+  /// Mengunggah gambar (XFile) secara unsigned dan mengembalikan URL terkompresi otomatis.
   static Future<String> uploadImage({
     required XFile file,
     String folder = 'profiles',
+    bool isProfileAvatar = true,
+    int? maxFileSize,
   }) async {
     try {
       final bytes = await file.readAsBytes();
+      final effectiveLimit = maxFileSize ??
+          (isProfileAvatar ? maxProfileFileSizeInBytes : maxReportFileSizeInBytes);
 
       // Validasi awal
-      final validationError = validateImageFile(file, bytes.length);
+      final validationError = validateImageFile(
+        file,
+        bytes.length,
+        maxFileSize: effectiveLimit,
+      );
       if (validationError != null) {
         throw Exception(validationError);
       }
@@ -70,7 +94,7 @@ class CloudinaryService {
       final uri = Uri.parse(uploadUrl);
       final request = http.MultipartRequest('POST', uri);
 
-      // Parameter Unsigned Cloudinary
+      // Parameter Unsigned Upload
       request.fields['upload_preset'] = uploadPreset;
       request.fields['folder'] = folder;
 
@@ -84,27 +108,37 @@ class CloudinaryService {
       );
       request.files.add(multipartFile);
 
-      final streamedResponse = await request.send();
+      final streamedResponse = await request.send().timeout(
+            const Duration(seconds: 35),
+            onTimeout: () => throw Exception(
+              'Waktu unggah foto habis. Periksa koneksi internetmu lalu coba lagi.',
+            ),
+          );
       final response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final data = json.decode(response.body) as Map<String, dynamic>;
         final secureUrl = data['secure_url'] as String?;
         if (secureUrl != null && secureUrl.isNotEmpty) {
-          // Selalu kembalikan URL yang sudah terkompresi & dioptimasi otomatis
-          return getOptimizedProfileUrl(secureUrl);
+          return getOptimizedImageUrl(
+            secureUrl,
+            isProfileAvatar: isProfileAvatar,
+          );
         }
-        throw Exception('Cloudinary tidak mengembalikan tautan gambar yang valid.');
+        throw Exception('Server gagal memproses foto. Silakan coba lagi.');
       } else {
         final errorBody = response.body;
         debugPrint('[CloudinaryService] Gagal upload (${response.statusCode}): $errorBody');
         try {
           final errorJson = json.decode(errorBody) as Map<String, dynamic>;
-          final msg = errorJson['error']?['message'] ?? 'Gagal mengunggah gambar ke server.';
-          throw Exception(msg);
-        } catch (_) {
-          throw Exception('Gagal mengunggah gambar ke Cloudinary (Status ${response.statusCode}).');
+          final msg = errorJson['error']?['message']?.toString();
+          if (msg != null && msg.isNotEmpty) {
+            throw Exception(msg);
+          }
+        } catch (e) {
+          if (e is Exception) rethrow;
         }
+        throw Exception('Gagal mengunggah foto (${response.statusCode}). Silakan coba lagi.');
       }
     } catch (e) {
       debugPrint('[CloudinaryService] Error: $e');

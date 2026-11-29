@@ -5,6 +5,7 @@ import '../../models/report_item_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/report_service.dart';
 import '../../widgets/app_toast_stack.dart';
+import '../../widgets/apple_confirm_dialog.dart';
 import '../../widgets/floating_bottom_nav.dart';
 import '../auth/login_screen.dart';
 import '../found/found_screen.dart';
@@ -659,7 +660,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: FloatingBottomNav(
                       currentIndex: 3, // Tab Profil aktif
                       onTabSelected: _onBottomNavSelected,
-                      onPostTap: () {
+                      onPostTap: () async {
+                        if (!await requireLoginForReport(context)) return;
+                        if (!context.mounted) return;
                         Navigator.push<Map<String, dynamic>>(
                           context,
                           SmoothPageRoute(
@@ -1454,7 +1457,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Tautan resmi pemulihan kata sandi Firebase akan dikirimkan ke email terdaftarmu. Buka tautan tersebut untuk membuat kata sandi baru.',
+                        'Tautan pemulihan kata sandi akan dikirimkan ke email terdaftarmu. Buka tautan tersebut untuk membuat kata sandi baru.',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12.5,
                           color: const Color(0xFF5B6E6B),

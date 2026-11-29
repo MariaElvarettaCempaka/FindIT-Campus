@@ -328,7 +328,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       AppToast.success(
         context,
         title: 'Foto Profil Diperbarui!',
-        message: 'Foto profil berhasil dikompres & disimpan otomatis.',
+        message: 'Foto profil berhasil diperbarui.',
       );
     } catch (e) {
       if (!mounted) return;

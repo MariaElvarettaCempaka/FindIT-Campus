@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/smooth_page_route.dart';
+import '../../widgets/apple_confirm_dialog.dart';
 import '../../widgets/floating_bottom_nav.dart';
 import '../../widgets/item_card.dart';
 import '../../widgets/status_chip.dart';
@@ -193,7 +194,9 @@ class _SearchScreenState extends State<SearchScreen> {
                   setState(() => _currentNavIndex = index);
                 }
               },
-              onPostTap: () {
+              onPostTap: () async {
+                if (!await requireLoginForReport(context)) return;
+                if (!context.mounted) return;
                 Navigator.push<Map<String, dynamic>>(
                   context,
                   SmoothPageRoute(
