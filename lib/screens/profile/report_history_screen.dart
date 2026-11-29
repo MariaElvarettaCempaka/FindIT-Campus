@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_dimens.dart';
 import '../../models/report_item_model.dart';
+import '../../services/report_service.dart';
 import '../../widgets/status_chip.dart';
 import '../detail/detail_screen.dart';
 import '../detail/found_detail_screen.dart';
@@ -176,6 +177,30 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> with SingleTi
     }
   }
 
+  Map<String, dynamic> _reportToMap(ReportItemModel item) {
+    return {
+      'id': item.id,
+      'title': item.title,
+      'category': item.category,
+      'location': item.location,
+      'date': item.date,
+      'timeAgo': item.timeAgo,
+      'images': item.images.isNotEmpty
+          ? item.images
+          : (item.imageAsset != null ? [item.imageAsset!] : <String>[]),
+      'imageAsset': item.imageAsset,
+      'imageUrl': item.imageUrl,
+      'storageType': item.storageType,
+      'storageLabel': item.storageLabel,
+      'holderName': item.holderName,
+      'operatingHours': item.operatingHours,
+      'requiredProof': item.requiredProof,
+      'claimRequirement': item.claimRequirement,
+      'statusLabel': item.status,
+      'isCompleted': item.isCompleted,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -233,12 +258,25 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> with SingleTi
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildLostList(),
-          _buildFoundList(),
-        ],
+      body: StreamBuilder<List<ReportItemModel>>(
+        stream: ReportService.getUserReports(),
+        builder: (context, snapshot) {
+          final liveList = snapshot.data;
+          final lostList = liveList != null
+              ? liveList.where((r) => r.isLost).toList()
+              : _myLostReports;
+          final foundList = liveList != null
+              ? liveList.where((r) => !r.isLost).map(_reportToMap).toList()
+              : _myFoundReports;
+
+          return TabBarView(
+            controller: _tabController,
+            children: [
+              _buildLostList(lostList),
+              _buildFoundList(foundList),
+            ],
+          );
+        },
       ),
     );
   }
@@ -246,8 +284,9 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> with SingleTi
   // ===========================================================================
   // TAB 1: LIST BARANG HILANG PRIBADI (APPLE DESIGN & UI-TASTE REFINED)
   // ===========================================================================
-  Widget _buildLostList() {
-    if (_myLostReports.isEmpty) {
+  Widget _buildLostList([List<ReportItemModel>? customList]) {
+    final list = customList ?? _myLostReports;
+    if (list.isEmpty) {
       return _buildEmptyState(
         isLostTab: true,
         title: 'Belum Ada Laporan Kehilangan',
@@ -263,9 +302,9 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> with SingleTi
         AppDimens.screenInset,
         40,
       ),
-      itemCount: _myLostReports.length,
+      itemCount: list.length,
       itemBuilder: (context, index) {
-        final item = _myLostReports[index];
+        final item = list[index];
         final isCompleted = item.isCompleted;
         final isPressed = _pressedLostIndex == index;
 
@@ -473,8 +512,9 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> with SingleTi
   // ===========================================================================
   // TAB 2: LIST BARANG TEMUAN PRIBADI (APPLE DESIGN & UI-TASTE REFINED)
   // ===========================================================================
-  Widget _buildFoundList() {
-    if (_myFoundReports.isEmpty) {
+  Widget _buildFoundList([List<Map<String, dynamic>>? customList]) {
+    final list = customList ?? _myFoundReports;
+    if (list.isEmpty) {
       return _buildEmptyState(
         isLostTab: false,
         title: 'Belum Ada Laporan Penemuan',
@@ -490,9 +530,9 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> with SingleTi
         AppDimens.screenInset,
         40,
       ),
-      itemCount: _myFoundReports.length,
+      itemCount: list.length,
       itemBuilder: (context, index) {
-        final item = _myFoundReports[index];
+        final item = list[index];
         final isCompleted = item['isCompleted'] == true || item['statusLabel'] == 'Selesai';
         final isPressed = _pressedFoundIndex == index;
 

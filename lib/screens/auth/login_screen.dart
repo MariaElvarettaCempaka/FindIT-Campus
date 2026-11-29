@@ -71,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (e) {
       setState(() {
-        _errorMessage = 'Gagal masuk: Periksa kembali email dan password kamu.';
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
       if (mounted) {
@@ -112,41 +112,34 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         const SizedBox(height: 12),
 
-                        // 1. Brand Header (Logo Coral + Wordmark)
+                        // 1. Brand Header (Logo Resmi FindIT Campus - Transparan Tanpa BG Putih)
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF2603F), // Coral
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.add_rounded,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
+                            SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Image.asset(
+                                'assets/images/logo_findit.png',
+                                fit: BoxFit.contain,
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 8),
                             RichText(
                               text: TextSpan(
                                 style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 18,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
+                                  letterSpacing: -0.3,
                                 ),
                                 children: const [
                                   TextSpan(
-                                    text: 'FindIt',
+                                    text: 'FindIT',
                                     style: TextStyle(color: Color(0xFF12312E)),
                                   ),
                                   TextSpan(
                                     text: ' Campus',
-                                    style: TextStyle(color: Color(0xFFC8431F)),
+                                    style: TextStyle(color: Color(0xFF1F7A6D)),
                                   ),
                                 ],
                               ),

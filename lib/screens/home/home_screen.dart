@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
@@ -16,6 +15,7 @@ import '../profile/profile_screen.dart';
 import '../post/post_report_screen.dart';
 import '../detail/detail_screen.dart';
 import '../../models/report_item_model.dart';
+import '../../services/auth_service.dart';
 import '../../services/report_service.dart';
 
 /// Halaman Beranda (Home / Default & Home / Filter Active).
@@ -239,17 +239,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ===========================================================================
-  // 1. HEADER (Sapaan, Nama, Dropdown Lokasi Interaktif, Bell Notification)
+  // 1. HEADER (Sapaan Real-Time via AuthService, Nama Panggilan, Lokasi, Bell)
   // ===========================================================================
   Widget _buildHeader() {
-    return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      builder: (_, authSnapshot) {
-        final user = authSnapshot.data ?? FirebaseAuth.instance.currentUser;
-        final displayName = user?.displayName;
-        final nameToShow = (displayName != null && displayName.trim().isNotEmpty)
-            ? displayName.trim()
-            : 'Mahasiswa UNESA';
+    return ListenableBuilder(
+      listenable: AuthService.instance,
+      builder: (_, _) {
+        final nameToShow = AuthService.instance.displaySapaan;
 
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -269,6 +265,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Text(
                     nameToShow,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 27,
                       fontWeight: FontWeight.w800,
