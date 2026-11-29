@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:findit_campus/main.dart';
+import 'package:findit_campus/core/campus_locations.dart';
 import 'package:findit_campus/services/auth_service.dart';
+import 'package:findit_campus/services/cloudinary_service.dart';
 
 void main() {
   testWidgets('FindIT Campus smoke test', (WidgetTester tester) async {
@@ -74,6 +77,89 @@ void main() {
         peran: 'Mahasiswa',
       );
       expect(AuthService.instance.displaySapaan, 'Nini');
+
+      await AuthService.instance.signInAsGuest();
+      expect(AuthService.instance.isGuest, isTrue);
+      expect(AuthService.instance.isLoggedIn, isFalse);
+      expect(AuthService.instance.displaySapaan, 'Tamu UNESA');
+    });
+  });
+
+  group('CloudinaryService validasi & kompresi', () {
+    test('validasi ekstensi dan batas ukuran profil (2 MB) serta laporan (5 MB)', () {
+      final jpg = XFile('foto.jpg');
+      final gif = XFile('anim.gif');
+
+      expect(
+        CloudinaryService.validateImageFile(jpg, 1024 * 1024),
+        isNull,
+      );
+      expect(
+        CloudinaryService.validateImageFile(
+          jpg,
+          3 * 1024 * 1024,
+          maxFileSize: CloudinaryService.maxProfileFileSizeInBytes,
+        ),
+        contains('2 MB'),
+      );
+      expect(
+        CloudinaryService.validateImageFile(
+          jpg,
+          3 * 1024 * 1024,
+          maxFileSize: CloudinaryService.maxReportFileSizeInBytes,
+        ),
+        isNull,
+      );
+      expect(
+        CloudinaryService.validateImageFile(
+          jpg,
+          6 * 1024 * 1024,
+          maxFileSize: CloudinaryService.maxReportFileSizeInBytes,
+        ),
+        contains('5 MB'),
+      );
+      expect(CloudinaryService.validateImageFile(gif, 1024), contains('PNG'));
+    });
+
+    test('transformasi kompresi membedakan foto profil dan foto laporan', () {
+      const raw = 'https://res.cloudinary.com/igxzr7cc/image/upload/v123/sample.jpg';
+      final profileUrl = CloudinaryService.getOptimizedImageUrl(raw, isProfileAvatar: true);
+      final reportUrl = CloudinaryService.getOptimizedImageUrl(raw, isProfileAvatar: false);
+
+      expect(profileUrl, contains('c_fill,g_face,w_400,h_400,q_auto,f_auto'));
+      expect(reportUrl, contains('c_limit,w_1280,h_1280,q_auto,f_auto'));
+      expect(reportUrl, isNot(contains('g_face')));
+    });
+  });
+
+  group('CampusLocations filter hotspot & kampus', () {
+    test('filter hotspot Kantin hanya menampilkan laporan di Kantin/Food Court', () {
+      expect(
+        matchesSelectedLocation(
+          'Kantin Pusat & Food Court',
+          campus: 'Ketintang',
+          locationName: 'Kantin Pusat & Food Court Ketintang',
+          campusLocationId: 'kantin_ketintang',
+        ),
+        isTrue,
+      );
+      expect(
+        matchesSelectedLocation(
+          'Kantin Pusat & Food Court',
+          campus: 'Ketintang',
+          locationName: 'Gedung E1 FT Lantai 2',
+          campusLocationId: 'ft_e1',
+        ),
+        isFalse,
+      );
+      expect(
+        matchesSelectedLocation(
+          'UNESA Kampus Ketintang, Surabaya',
+          campus: 'Ketintang',
+          locationName: 'Gedung E1 FT Lantai 2',
+        ),
+        isTrue,
+      );
     });
   });
 }

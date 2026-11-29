@@ -314,3 +314,83 @@ String detectCampusFromText(String text, {String fallbackCampus = 'Ketintang'}) 
   return fallbackCampus;
 }
 
+/// Mengambil nama kampus induk dari pilihan di Location Command Palette.
+String resolveCampusFromSelection(String selectedLocation) {
+  final lower = selectedLocation.toLowerCase();
+  if (lower.contains('lidah') || lower.contains('gor') || lower.contains('bima')) {
+    return 'Lidah Wetan';
+  }
+  if (lower.contains('magetan')) {
+    return 'Magetan';
+  }
+  return 'Ketintang';
+}
+
+/// Mendeteksi apakah pilihan lokasi adalah hotspot spesifik (mis. Kantin, Perpus, GKB)
+/// alih-alih seluruh kampus utama.
+String? resolveSelectedHotspotKey(String selectedLocation) {
+  final lower = selectedLocation.toLowerCase();
+  if (lower.contains('perpus')) return 'perpus';
+  if (lower.contains('kantin') || lower.contains('food court') || lower.contains('pujasera')) {
+    return 'kantin';
+  }
+  if (lower.contains('gkb') || lower.contains('kuliah bersama')) return 'gkb';
+  if (lower.contains('gor') || lower.contains('bima') || lower.contains('olahraga')) return 'gor';
+  if (lower.contains('masjid') || lower.contains('baitul makmur')) return 'masjid';
+  if (lower.contains('parkir')) return 'parkir';
+  return null;
+}
+
+/// Label singkat lokasi terpilih untuk header/banner statistik.
+String formatLocationFilterLabel(String selectedLocation) {
+  if (resolveSelectedHotspotKey(selectedLocation) != null) {
+    return selectedLocation.trim();
+  }
+  return resolveCampusFromSelection(selectedLocation);
+}
+
+/// Mengecek apakah sebuah laporan cocok dengan lokasi (kampus atau hotspot spesifik)
+/// yang dipilih pengguna pada Location Command Palette.
+bool matchesSelectedLocation(
+  String selectedLocation, {
+  required String campus,
+  required String locationName,
+  String? campusLocationId,
+}) {
+  final hotspotKey = resolveSelectedHotspotKey(selectedLocation);
+  if (hotspotKey == null) {
+    final targetCampus = resolveCampusFromSelection(selectedLocation).toLowerCase();
+    return campus.toLowerCase().contains(targetCampus);
+  }
+
+  final locLower = locationName.toLowerCase();
+  final idLower = (campusLocationId ?? '').toLowerCase();
+  switch (hotspotKey) {
+    case 'perpus':
+      return idLower.contains('perpus') || locLower.contains('perpus');
+    case 'kantin':
+      return idLower.contains('kantin') ||
+          locLower.contains('kantin') ||
+          locLower.contains('food court') ||
+          locLower.contains('pujasera');
+    case 'gkb':
+      return idLower.contains('gkb') ||
+          locLower.contains('gkb') ||
+          locLower.contains('kuliah bersama');
+    case 'gor':
+      return idLower.contains('gor') ||
+          locLower.contains('gor') ||
+          locLower.contains('bima') ||
+          locLower.contains('lapangan');
+    case 'masjid':
+      return idLower.contains('masjid') ||
+          locLower.contains('masjid') ||
+          locLower.contains('baitul makmur') ||
+          locLower.contains('mushola');
+    case 'parkir':
+      return idLower.contains('parkir') || locLower.contains('parkir');
+    default:
+      return true;
+  }
+}
+

@@ -2,12 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
+import '../../core/campus_locations.dart';
 import '../../core/smooth_page_route.dart';
 import '../../widgets/floating_bottom_nav.dart';
 import '../../widgets/item_card.dart';
 import '../../widgets/location_command_palette.dart';
 import '../../widgets/notification_command_palette.dart';
 import '../../widgets/app_toast_stack.dart';
+import '../../widgets/apple_confirm_dialog.dart';
 import '../../widgets/status_chip.dart';
 import '../search/search_screen.dart';
 import '../found/found_screen.dart';
@@ -62,8 +64,9 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   // Kampus aktif yang dipilih untuk filtering feed
-  String get _selectedCampus =>
-      _currentLocation.toLowerCase().contains('lidah') ? 'Lidah Wetan' : 'Ketintang';
+  String get _selectedCampus => resolveCampusFromSelection(_currentLocation);
+  bool get _isHotspotFilterActive => resolveSelectedHotspotKey(_currentLocation) != null;
+  String get _activeLocationLabel => formatLocationFilterLabel(_currentLocation);
 
   @override
   void initState() {
@@ -123,6 +126,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _navigateToCreateReport([ReportType initialType = ReportType.lost]) async {
+    if (!await requireLoginForReport(context)) return;
+    if (!mounted) return;
     final activeCampus = _currentLocation.toLowerCase().contains('lidah')
         ? 'Lidah Wetan'
         : 'Ketintang';
@@ -577,7 +582,9 @@ class _HomeScreenState extends State<HomeScreen> {
             Text(
               category != null
                   ? 'Belum ada laporan untuk "$category"'
-                  : 'Belum ada laporan terbaru',
+                  : (_isHotspotFilterActive
+                      ? 'Belum ada laporan di $_activeLocationLabel'
+                      : 'Belum ada laporan terbaru'),
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 18,
@@ -593,7 +600,9 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Text(
                 category != null
                     ? 'Belum ada laporan di kategori ini. Jadilah yang pertama melaporkan barang hilang atau ditemukan!'
-                    : 'Jadilah yang pertama melaporkan barang hilang atau ditemukan di kampus!',
+                    : (_isHotspotFilterActive
+                        ? 'Tidak ada barang hilang aktif di area ini. Coba tampilkan semua area $_selectedCampus.'
+                        : 'Jadilah yang pertama melaporkan barang hilang atau ditemukan di kampus!'),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 13,
@@ -603,7 +612,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 22),
+            if (_isHotspotFilterActive) ...[
+              const SizedBox(height: 14),
+              TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _currentLocation = 'UNESA Kampus $_selectedCampus, Surabaya';
+                  });
+                },
+                icon: const Icon(Icons.public_rounded, size: 16, color: Color(0xFF17695D)),
+                label: Text(
+                  'Lihat Semua di $_selectedCampus',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF17695D),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
 
             // Tombol "+ Buat Laporan" (Node 181:2650)
             GestureDetector(
@@ -660,7 +688,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return StreamBuilder<List<ReportItemModel>>(
       stream: ReportService.getReportsStream(
         isLost: true,
-        campus: _selectedCampus,
+        campus: _isHotspotFilterActive ? null : _selectedCampus,
         category: selectedCategory,
       ),
       builder: (context, snapshot) {
@@ -673,7 +701,18 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         }
 
-        final filteredItems = snapshot.data ?? [];
+        if (snapshot.hasError) {
+          return _buildFeedErrorCard();
+        }
+
+        final filteredItems = (snapshot.data ?? []).where((item) {
+          return matchesSelectedLocation(
+            _currentLocation,
+            campus: item.campus,
+            locationName: item.location,
+            campusLocationId: item.campusLocationId,
+          );
+        }).toList();
 
         if (filteredItems.isEmpty) {
           return _buildEmptyHomeState(category: selectedCategory);
@@ -700,24 +739,91 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildFeedErrorCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFFDEE8E2),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.cloud_off_rounded,
+            size: 36,
+            color: Color(0xFF5E6E6A),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Belum dapat memuat daftar laporan',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF12312E),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Pastikan koneksi internet lancar atau coba masuk dengan akunmu.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12.5,
+              color: const Color(0xFF5E6E6A),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ===========================================================================
-  // CAMPUS IMPACT BAR (Social Proof / Micro Activity)
+  // CAMPUS IMPACT BAR (Statistik Real-Time Sesuai Kampus Terpilih)
   // ===========================================================================
   Widget _buildCampusImpactBar() {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance.collection('reports').snapshots(),
       builder: (context, snapshot) {
         final docs = snapshot.data?.docs ?? [];
-        final activeCount = docs.where((doc) {
+
+        // Filter laporan sesuai lokasi/hotspot aktif agar angka konsisten dengan feed
+        final campusDocs = docs.where((doc) {
+          final data = doc.data() as Map<String, dynamic>? ?? {};
+          return matchesSelectedLocation(
+            _currentLocation,
+            campus: data['campus']?.toString() ?? 'Ketintang',
+            locationName: data['location']?.toString() ?? '',
+            campusLocationId: data['campusLocationId']?.toString(),
+          );
+        }).toList();
+
+        int lostActive = 0;
+        int foundActive = 0;
+        int resolvedCount = 0;
+
+        for (final doc in campusDocs) {
           final data = doc.data() as Map<String, dynamic>? ?? {};
           final status = (data['status']?.toString() ?? '').toLowerCase();
-          return status != 'resolved' && status != 'selesai' && status != 'ditemukan_selesai';
-        }).length;
-        final resolvedCount = docs.where((doc) {
-          final data = doc.data() as Map<String, dynamic>? ?? {};
-          final status = (data['status']?.toString() ?? '').toLowerCase();
-          return status == 'resolved' || status == 'selesai' || status == 'ditemukan_selesai';
-        }).length;
+          final isResolved =
+              status == 'resolved' || status == 'selesai' || status == 'ditemukan_selesai';
+          if (isResolved) {
+            resolvedCount++;
+          } else {
+            final isLost = data['isLost'] as bool? ?? data['islost'] as bool? ?? true;
+            if (isLost) {
+              lostActive++;
+            } else {
+              foundActive++;
+            }
+          }
+        }
+
+        final activeCount = lostActive + foundActive;
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -757,9 +863,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     children: [
                       TextSpan(
-                        text: activeCount > 0
-                            ? '$activeCount Laporan Aktif'
-                            : 'Sistem Aktif',
+                        text: snapshot.hasError
+                            ? 'Akses Terbatas'
+                            : (activeCount > 0
+                                ? '$activeCount Laporan Aktif di $_activeLocationLabel'
+                                : 'Sistem Aktif'),
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       TextSpan(
@@ -770,11 +878,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       TextSpan(
-                        text: activeCount > 0
-                            ? (resolvedCount > 0
-                                ? '$resolvedCount barang kembali'
-                                : 'Pantau info di kampusmu')
-                            : 'Belum ada laporan aktif di kampus',
+                        text: snapshot.hasError
+                            ? 'Masuk untuk melihat laporan'
+                            : (activeCount > 0
+                                ? '$lostActive hilang · $foundActive temuan${resolvedCount > 0 ? ' · $resolvedCount kembali' : ''}'
+                                : 'Belum ada laporan aktif di $_activeLocationLabel'),
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF17695D),
@@ -1237,7 +1345,7 @@ class _HomeScreenState extends State<HomeScreen> {
         StreamBuilder<List<ReportItemModel>>(
           stream: ReportService.getReportsStream(
             isLost: true,
-            campus: _selectedCampus,
+            campus: _isHotspotFilterActive ? null : _selectedCampus,
           ),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -1249,8 +1357,20 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             }
 
+            if (snapshot.hasError) {
+              return _buildFeedErrorCard();
+            }
+
             final reports = snapshot.data ?? [];
-            final feedItems = reports.where((item) => !item.isOwner).toList();
+            final feedItems = reports.where((item) {
+              if (item.isOwner) return false;
+              return matchesSelectedLocation(
+                _currentLocation,
+                campus: item.campus,
+                locationName: item.location,
+                campusLocationId: item.campusLocationId,
+              );
+            }).toList();
             final displayedItems =
                 _isSortLatest ? feedItems : feedItems.reversed.toList();
 

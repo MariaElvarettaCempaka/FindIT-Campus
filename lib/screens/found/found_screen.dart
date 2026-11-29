@@ -5,11 +5,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/app_dimens.dart';
+import '../../core/campus_locations.dart';
 import '../../core/smooth_page_route.dart';
 import '../../widgets/floating_bottom_nav.dart';
 import '../../widgets/location_command_palette.dart';
 import '../../widgets/notification_command_palette.dart';
 import '../../widgets/app_toast_stack.dart';
+import '../../widgets/apple_confirm_dialog.dart';
 import '../../widgets/status_chip.dart';
 import '../search/search_screen.dart';
 import '../profile/profile_screen.dart';
@@ -75,8 +77,9 @@ class _FoundScreenState extends State<FoundScreen> {
   ];
 
   // Kampus terpilih dari Location Command Palette
-  String get _selectedCampus =>
-      _currentCampusLocation.toLowerCase().contains('lidah') ? 'Lidah Wetan' : 'Ketintang';
+  String get _selectedCampus => resolveCampusFromSelection(_currentCampusLocation);
+  bool get _isHotspotFilterActive =>
+      resolveSelectedHotspotKey(_currentCampusLocation) != null;
 
   @override
   void initState() {
@@ -107,6 +110,16 @@ class _FoundScreenState extends State<FoundScreen> {
     final selectedCategory = _categories[_selectedCategoryIndex];
 
     return items.where((item) {
+      // Filter Hotspot / Lokasi spesifik jika dipilih
+      if (!matchesSelectedLocation(
+        _currentCampusLocation,
+        campus: item.campus,
+        locationName: item.location,
+        campusLocationId: item.campusLocationId,
+      )) {
+        return false;
+      }
+
       // Filter Kategori
       if (selectedCategory != 'Semua') {
         final cat = item.category.toLowerCase();
@@ -1002,7 +1015,7 @@ class _FoundScreenState extends State<FoundScreen> {
                       StreamBuilder<List<ReportItemModel>>(
                         stream: ReportService.getReportsStream(
                           isLost: false,
-                          campus: _selectedCampus,
+                          campus: _isHotspotFilterActive ? null : _selectedCampus,
                         ),
                         builder: (context, snapshot) {
                           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -1012,6 +1025,42 @@ class _FoundScreenState extends State<FoundScreen> {
                                 child: CircularProgressIndicator(
                                   color: Color(0xFF17695D),
                                 ),
+                              ),
+                            );
+                          }
+
+                          if (snapshot.hasError) {
+                            return Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: const Color(0xFFDEE8E2)),
+                              ),
+                              child: Column(
+                                children: [
+                                  const Icon(Icons.cloud_off_rounded, size: 36, color: Color(0xFF5E6E6A)),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'Belum dapat memuat daftar barang temuan',
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF12312E),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Pastikan koneksi lancar atau coba masuk dengan akunmu.',
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 12.5,
+                                      color: const Color(0xFF5E6E6A),
+                                    ),
+                                  ),
+                                ],
                               ),
                             );
                           }
@@ -1068,7 +1117,9 @@ class _FoundScreenState extends State<FoundScreen> {
                   );
                 }
               },
-              onPostTap: () {
+              onPostTap: () async {
+                if (!await requireLoginForReport(context)) return;
+                if (!context.mounted) return;
                 final activeCampus = _currentCampusLocation.toLowerCase().contains('lidah')
                     ? 'Lidah Wetan'
                     : 'Ketintang';
