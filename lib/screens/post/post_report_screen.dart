@@ -846,7 +846,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
         } else {
           storageLabel = _selectedStorageType == 'satpam'
               ? 'Pos Satpam Kampus'
-              : 'Loket / Posko';
+              : 'Layanan Kampus';
         }
 
         final title = _nameController.text.trim();
@@ -1482,7 +1482,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
       },
       {
         'id': 'official',
-        'label': 'Di Loket / Posko',
+        'label': 'Di Layanan Kampus',
         'icon': Icons.account_balance_outlined,
       },
     ];
@@ -1813,7 +1813,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                isSatpam ? 'Detail Pos Satpam' : 'Detail Loket / Posko',
+                isSatpam ? 'Detail Pos Satpam' : 'Detail Titik Layanan',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -1828,12 +1828,12 @@ class _PostReportScreenState extends State<PostReportScreen> {
           _buildInputField(
             label: isSatpam
                 ? 'Nama Pos Satpam'
-                : 'Nama Tempat / Loket Penitipan',
+                : 'Nama Tempat / Bagian Layanan',
             controller: _storageLocationController,
             focusNode: _storageLocationFocusNode,
             hintText: isSatpam
                 ? 'Misal: Pos Satpam FT Ketintang (Depan Gerbang)'
-                : 'Misal: Meja Layanan Perpustakaan Lt. 1',
+                : 'Misal: TU Fakultas, Meja Layanan, atau Resepsionis',
             errorText: _storageLocationError,
           ),
 

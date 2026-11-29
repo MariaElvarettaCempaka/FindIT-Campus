@@ -1,49 +1,15 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/app_colors.dart';
-import '../../widgets/status_chip.dart';
-
-/// Kategori Notifikasi FindIT Campus (Aman & Realistis untuk Presentasi PAB)
-enum NotificationCategory {
-  myReport, // Status & aktivitas laporan sendiri (diterbitkan, pengingat, selesai)
-  campusFinding, // Laporan temuan baru di area kampus sekitar
-  campusBroadcast, // Pengumuman resmi pos satpam & civitas kampus
-}
-
-/// Model Data Notifikasi Kampus
-class CampusNotificationItem {
-  final String id;
-  final String title;
-  final String senderName;
-  final String body;
-  final String targetItemTitle;
-  final String targetItemLocation;
-  final String targetCategory;
-  final ReportStatus targetStatus;
-  final String? imageAsset;
-  final NotificationCategory category;
-  final String timeAgo;
-  final String timeSection; // 'HARI INI', 'KEMARIN', 'PEKAN LALU'
-  bool isRead;
-
-  CampusNotificationItem({
-    required this.id,
-    required this.title,
-    required this.senderName,
-    required this.body,
-    required this.targetItemTitle,
-    required this.targetItemLocation,
-    required this.targetCategory,
-    required this.targetStatus,
-    this.imageAsset,
-    required this.category,
-    required this.timeAgo,
-    required this.timeSection,
-    this.isRead = false,
-  });
-}
+import '../../core/smooth_page_route.dart';
+import '../../services/location_service.dart';
+import '../../services/notification_service.dart';
+import '../detail/detail_screen.dart';
+import '../detail/found_detail_screen.dart';
+import '../found/found_screen.dart';
 
 /// Model Stacked Toast khas Motion.dev (Vue Toast Stack)
 class StackedToastItem {
@@ -124,131 +90,50 @@ class _NotificationScreenState extends State<NotificationScreen> {
     });
   }
 
-  // Dataset Mock Notifikasi Kampus Realistis (Aman untuk Ujian PAB)
-  late List<CampusNotificationItem> _notifications;
+  List<AppNotificationItem> _notifications = [];
+  StreamSubscription<List<AppNotificationItem>>? _notifSub;
 
   @override
   void initState() {
     super.initState();
-    _notifications = [
-      // 1. Publikasi Laporan Sendiri (Unread - Hari Ini)
-      CampusNotificationItem(
-        id: 'notif_1',
-        title: 'Laporan Berhasil Dipublikasikan',
-        senderName: 'Sistem FindIT Kampus',
-        body:
-            'Laporan kehilangan "Dompet kulit hitam" kamu sudah tayang di feed dan dapat dilihat civitas kampus.',
-        targetItemTitle: 'Dompet kulit hitam',
-        targetItemLocation: 'Gedung Perkuliahan, Lt. 2',
-        targetCategory: 'Dompet',
-        targetStatus: ReportStatus.lost,
-        imageAsset: 'assets/images/dompet_kulit.jpg',
-        category: NotificationCategory.myReport,
-        timeAgo: '15 menit lalu',
-        timeSection: 'HARI INI',
-        isRead: false,
-      ),
+    final activeCampus = LocationService.resolveEffectiveCampus(
+        LocationService.activeLocationNotifier.value);
+    _notifSub = NotificationService.getNotificationsStream(
+      campus: activeCampus,
+    ).listen((items) {
+      if (!mounted) return;
+      setState(() {
+        _notifications = items;
+      });
+    });
+  }
 
-      // 2. Laporan Temuan Baru di Area Kampus (Unread - Hari Ini)
-      CampusNotificationItem(
-        id: 'notif_2',
-        title: 'Barang Temuan Baru di Sekitarmu',
-        senderName: 'Perpustakaan Pusat · Ketintang',
-        body:
-            'Mahasiswa melaporkan penemuan "Kunci motor Honda" di meja baca lantai 1. Ketuk untuk memeriksa detail.',
-        targetItemTitle: 'Kunci motor Honda',
-        targetItemLocation: 'Stasiun Ketintang',
-        targetCategory: 'Kunci',
-        targetStatus: ReportStatus.found,
-        imageAsset: 'assets/images/kunci_motor.jpg',
-        category: NotificationCategory.campusFinding,
-        timeAgo: '45 menit lalu',
-        timeSection: 'HARI INI',
-        isRead: false,
-      ),
-
-      // 3. Pengumuman Pos Satpam Kampus (Unread - Hari Ini)
-      CampusNotificationItem(
-        id: 'notif_3',
-        title: 'Pengumuman Pos Satpam Utama',
-        senderName: 'Pos Satpam UNESA Ketintang',
-        body:
-            'Ditemukan tas ransel laptop hitam di Gazebo Fakultas Teknik. Bagi pemilik silakan mengambil ke Pos Barat.',
-        targetItemTitle: 'Tas laptop hitam',
-        targetItemLocation: 'Gazebo FT UNESA',
-        targetCategory: 'Elektronik',
-        targetStatus: ReportStatus.found,
-        imageAsset: 'assets/images/tas_laptop.jpg',
-        category: NotificationCategory.campusBroadcast,
-        timeAgo: '2 jam lalu',
-        timeSection: 'HARI INI',
-        isRead: false,
-      ),
-
-      // 4. Pengingat Masa Aktif Laporan Sendiri (Read - Kemarin)
-      CampusNotificationItem(
-        id: 'notif_4',
-        title: 'Pengingat Masa Aktif Laporan',
-        senderName: 'Sistem FindIT Kampus',
-        body:
-            'Laporan "Dompet kulit hitam" sudah aktif 2 hari. Sudahkah barangmu kembali? Ketuk untuk memperbarui status.',
-        targetItemTitle: 'Dompet kulit hitam',
-        targetItemLocation: 'Gedung Perkuliahan, Lt. 2',
-        targetCategory: 'Dompet',
-        targetStatus: ReportStatus.lost,
-        imageAsset: 'assets/images/dompet_kulit.jpg',
-        category: NotificationCategory.myReport,
-        timeAgo: 'Kemarin, 14.15',
-        timeSection: 'KEMARIN',
-        isRead: true,
-      ),
-
-      // 5. Status Selesai / Arsip (Read - Pekan Lalu)
-      CampusNotificationItem(
-        id: 'notif_5',
-        title: 'Laporan Ditandai Selesai',
-        senderName: 'Sistem FindIT Kampus',
-        body:
-            'Laporan temuan "Kacamata hitam frame bulat" telah berhasil ditandai selesai dan diarsipkan dari feed publik.',
-        targetItemTitle: 'Kacamata hitam frame bulat',
-        targetItemLocation: 'Perpustakaan Lt. 1',
-        targetCategory: 'Lainnya',
-        targetStatus: ReportStatus.found,
-        category: NotificationCategory.myReport,
-        timeAgo: '4 hari lalu',
-        timeSection: 'PEKAN LALU',
-        isRead: true,
-      ),
-    ];
+  @override
+  void dispose() {
+    _notifSub?.cancel();
+    super.dispose();
   }
 
   // Hitung jumlah notifikasi yang belum dibaca
   int get _unreadCount => _notifications.where((n) => !n.isRead).length;
 
   int get _myReportsUnreadCount => _notifications
-      .where((n) => !n.isRead && n.category == NotificationCategory.myReport)
+      .where((n) => !n.isRead && n.category == AppNotificationCategory.myReport)
       .length;
 
   int get _campusUnreadCount => _notifications
-      .where((n) =>
-          !n.isRead &&
-          (n.category == NotificationCategory.campusFinding ||
-              n.category == NotificationCategory.campusBroadcast))
+      .where((n) => !n.isRead && n.isCampusInfo)
       .length;
 
   // Filter notifikasi sesuai tab aktif
-  List<CampusNotificationItem> get _filteredNotifications {
+  List<AppNotificationItem> get _filteredNotifications {
     switch (_selectedFilterIndex) {
       case 1:
         return _notifications
-            .where((n) => n.category == NotificationCategory.myReport)
+            .where((n) => n.category == AppNotificationCategory.myReport)
             .toList();
       case 2:
-        return _notifications
-            .where((n) =>
-                n.category == NotificationCategory.campusFinding ||
-                n.category == NotificationCategory.campusBroadcast)
-            .toList();
+        return _notifications.where((n) => n.isCampusInfo).toList();
       case 0:
       default:
         return _notifications;
@@ -256,13 +141,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 
   // Aksi Tandai Semua Dibaca
-  void _markAllAsRead() {
-    if (_unreadCount == 0) return;
-    setState(() {
-      for (final item in _notifications) {
-        item.isRead = true;
-      }
-    });
+  Future<void> _markAllAsRead() async {
+    final unreadItems = _notifications.where((n) => !n.isRead).toList();
+    if (unreadItems.isEmpty) return;
+
+    await NotificationService.markAllAsRead(unreadItems);
+    if (!mounted) return;
     _showStackedToast(
       message: 'Semua notifikasi ditandai dibaca',
       icon: Icons.done_all_rounded,
@@ -272,24 +156,48 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 
   // Aksi Buka Detail Laporan saat Notifikasi di-tap
-  void _handleNotificationTap(CampusNotificationItem item) {
-    setState(() {
-      item.isRead = true;
-    });
+  void _handleNotificationTap(AppNotificationItem item) {
+    if (!item.isRead) {
+      NotificationService.markAsRead(item);
+    }
 
-    _showStackedToast(
-      message: 'Detail "${item.targetItemTitle}" siap dibuka modul Orang 4',
-      icon: Icons.info_outline_rounded,
-      iconColor: const Color(0xFF60A5FA),
-      iconBg: const Color(0xFF1E293B),
+    final report = item.report;
+    if (report != null) {
+      if (report.isLost) {
+        Navigator.push(
+          context,
+          SmoothPageRoute(
+            child: DetailScreen(
+              report: report,
+              isOwner: report.isOwner,
+            ),
+          ),
+        );
+        return;
+      }
+      if (report.isOwner) {
+        Navigator.push(
+          context,
+          SmoothPageRoute(
+            child: FoundDetailScreen(
+              item: report.toFoundItemMap(),
+              isOwner: true,
+            ),
+          ),
+        );
+        return;
+      }
+    }
+
+    Navigator.push(
+      context,
+      SmoothPageRoute(child: const FoundScreen()),
     );
   }
 
   // Aksi Hapus Notifikasi (Swipe-to-Dismiss)
-  void _deleteNotification(CampusNotificationItem item, int index) {
-    setState(() {
-      _notifications.removeWhere((n) => n.id == item.id);
-    });
+  void _deleteNotification(AppNotificationItem item, int index) {
+    NotificationService.dismissNotification(item);
 
     _showStackedToast(
       message: 'Notifikasi dihapus',
@@ -298,9 +206,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       iconBg: const Color(0xFF2C1917),
       actionLabel: 'Urungkan',
       onAction: () {
-        setState(() {
-          _notifications.insert(index, item);
-        });
+        NotificationService.restoreNotification(item);
       },
     );
   }
@@ -663,9 +569,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
   // 3. GROUPED NOTIFICATIONS (SLIVERS)
   // ===========================================================================
   List<Widget> _buildGroupedNotificationSlivers(
-      List<CampusNotificationItem> items) {
+      List<AppNotificationItem> items) {
     // Kelompokkan item berdasarkan timeSection: 'HARI INI', 'KEMARIN', 'PEKAN LALU'
-    final Map<String, List<CampusNotificationItem>> grouped = {};
+    final Map<String, List<AppNotificationItem>> grouped = {};
     for (final item in items) {
       grouped.putIfAbsent(item.timeSection, () => []).add(item);
     }
@@ -717,7 +623,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   // ===========================================================================
   // 4. NOTIFICATION CARD COMPONENT (WITH SWIPE-TO-DISMISS & TACTILE PRESS)
   // ===========================================================================
-  Widget _buildNotificationCard(CampusNotificationItem item) {
+  Widget _buildNotificationCard(AppNotificationItem item) {
     final originalIndex = _notifications.indexOf(item);
     final isPressed = _pressedCardIndex == originalIndex;
 
@@ -727,7 +633,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
     Color iconBg;
 
     switch (item.category) {
-      case NotificationCategory.myReport:
+      case AppNotificationCategory.myReport:
         if (item.title.contains('Pengingat') ||
             item.title.contains('Masa Aktif')) {
           icon = Icons.schedule_rounded;
@@ -739,12 +645,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
           iconBg = const Color(0xFFE8F5F1);
         }
         break;
-      case NotificationCategory.campusFinding:
+      case AppNotificationCategory.campusFinding:
         icon = Icons.inventory_2_outlined;
         iconColor = const Color(0xFF2563EB);
         iconBg = const Color(0xFFEBF3FF);
         break;
-      case NotificationCategory.campusBroadcast:
+      case AppNotificationCategory.campusBroadcast:
         icon = Icons.campaign_rounded;
         iconColor = const Color(0xFFE0533C);
         iconBg = const Color(0xFFFFF1EB);
@@ -887,10 +793,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       ),
 
                       // Sender Subtitle
-                      if (item.senderName.isNotEmpty) ...[
+                      if (item.sender.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
-                          item.senderName,
+                          item.sender,
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -903,7 +809,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
                       // Notification Body Message
                       Text(
-                        item.body,
+                        item.message,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.plusJakartaSans(
@@ -939,7 +845,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                '${item.targetItemTitle} • ${item.targetItemLocation}',
+                                '${item.targetItemTitle} • ${item.targetLocation}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.plusJakartaSans(

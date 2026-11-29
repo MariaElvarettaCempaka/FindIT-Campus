@@ -5,8 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_dimens.dart';
 import '../../core/campus_locations.dart';
+import '../../services/report_service.dart';
 import '../../widgets/app_toast_stack.dart';
 import '../../widgets/apple_confirm_dialog.dart';
+import '../../widgets/report_image.dart';
 import '../../widgets/status_chip.dart';
 
 /// Halaman Detail Laporan Barang Temuan Pribadi (FindIT Campus - Full Page & Apple Design).
@@ -45,6 +47,9 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
   bool _isReopenPressed = false;
   bool _isEditPressed = false;
   bool _isDeletePressed = false;
+  bool _isSubmitting = false;
+
+  String get _reportId => _itemData['id']?.toString() ?? '';
 
   @override
   void initState() {
@@ -58,6 +63,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
       _itemData['status']?.toString().toLowerCase() == 'selesai';
 
   Future<void> _markAsCompleted() async {
+    if (_isSubmitting) return;
     final confirmed = await showAppleConfirmDialog(
       context: context,
       title: 'Tandai Telah Dikembalikan?',
@@ -68,21 +74,37 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
       iconBgColor: AppColors.mint200,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await ReportService.updateReportStatus(_reportId, 'Selesai');
+      if (!mounted) return;
       setState(() {
+        _isSubmitting = false;
+        _itemData['status'] = 'Selesai';
         _itemData['statusLabel'] = 'Selesai';
         _itemData['isCompleted'] = true;
         _itemData['resolvedDate'] = 'Hari ini';
       });
       AppToast.success(
         context,
-        title: 'Laporan Selesai 🎉',
+        title: 'Laporan Selesai',
         message: 'Barang temuan "${_itemData['title']}" telah ditandai selesai.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      AppToast.error(
+        context,
+        title: 'Gagal Mengubah Status',
+        message: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }
 
   Future<void> _reopenReport() async {
+    if (_isSubmitting) return;
     final confirmed = await showAppleConfirmDialog(
       context: context,
       title: 'Buka Kembali Laporan?',
@@ -93,16 +115,31 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
       iconBgColor: const Color(0xFFE8F5F2),
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await ReportService.updateReportStatus(_reportId, 'Dalam Proses');
+      if (!mounted) return;
       setState(() {
+        _isSubmitting = false;
+        _itemData['status'] = 'Dalam Proses';
         _itemData['statusLabel'] = 'Dalam Proses';
         _itemData['isCompleted'] = false;
         _itemData['resolvedDate'] = null;
       });
       AppToast.success(
         context,
-        title: 'Laporan Dibuka Kembali 🔄',
+        title: 'Laporan Dibuka Kembali',
         message: 'Barang temuan "${_itemData['title']}" berhasil diubah kembali menjadi Dalam Proses.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      AppToast.error(
+        context,
+        title: 'Gagal Membuka Laporan',
+        message: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }
@@ -346,7 +383,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: _buildStorageTypeOption(
-                                    label: 'Loket Kampus',
+                                    label: 'Layanan Kampus',
                                     icon: Icons.storefront_outlined,
                                     isSelected: selectedStorageType == 'official',
                                     onTap: () => setSheetState(() => selectedStorageType = 'official'),
@@ -736,24 +773,66 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                               width: double.infinity,
                               height: 50,
                               child: ElevatedButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _itemData['title'] = titleCtrl.text.trim();
-                                    _itemData['category'] = selectedCategory;
-                                    _itemData['campus'] = selectedCampus;
-                                    _itemData['storageType'] = selectedStorageType;
-                                    _itemData['storageLabel'] = locationCtrl.text.trim();
-                                    _itemData['timeSession'] = selectedTimeSession;
-                                    _itemData['requiredProof'] = proofCtrl.text.trim();
-                                    _itemData['claimRequirement'] = claimCtrl.text.trim();
-                                  });
-                                  Navigator.pop(editCtx);
-                                  AppToast.success(
-                                    context,
-                                    title: 'Laporan Diperbarui',
-                                    message: 'Perubahan pada laporan temuan berhasil disimpan.',
-                                  );
-                                },
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () async {
+                                        final newTitle = titleCtrl.text.trim();
+                                        final newStorageLoc = locationCtrl.text.trim();
+                                        final newProof = proofCtrl.text.trim();
+                                        final newClaim = claimCtrl.text.trim();
+
+                                        if (newTitle.isEmpty || newStorageLoc.isEmpty) {
+                                          AppToast.warning(
+                                            context,
+                                            title: 'Kolom Belum Lengkap',
+                                            message: 'Judul barang dan lokasi penyimpanan wajib diisi.',
+                                          );
+                                          return;
+                                        }
+
+                                        setSheetState(() => _isSubmitting = true);
+                                        try {
+                                          await ReportService.updateReport(_reportId, {
+                                            'title': newTitle,
+                                            'category': selectedCategory,
+                                            'campus': selectedCampus,
+                                            'storageType': selectedStorageType,
+                                            'storageLabel': newStorageLoc,
+                                            'location': newStorageLoc,
+                                            'timeSession': selectedTimeSession,
+                                            'requiredProof': newProof,
+                                            'claimRequirement': newClaim,
+                                          });
+                                          if (!mounted) return;
+                                          setState(() {
+                                            _isSubmitting = false;
+                                            _itemData['title'] = newTitle;
+                                            _itemData['category'] = selectedCategory;
+                                            _itemData['campus'] = selectedCampus;
+                                            _itemData['storageType'] = selectedStorageType;
+                                            _itemData['storageLabel'] = newStorageLoc;
+                                            _itemData['location'] = newStorageLoc;
+                                            _itemData['timeSession'] = selectedTimeSession;
+                                            _itemData['requiredProof'] = newProof;
+                                            _itemData['claimRequirement'] = newClaim;
+                                          });
+                                          if (editCtx.mounted) Navigator.pop(editCtx);
+                                          AppToast.success(
+                                            this.context,
+                                            title: 'Laporan Diperbarui',
+                                            message: 'Perubahan pada laporan temuan berhasil disimpan.',
+                                          );
+                                        } catch (e) {
+                                          if (mounted) {
+                                            setSheetState(() => _isSubmitting = false);
+                                            AppToast.error(
+                                              this.context,
+                                              title: 'Gagal Menyimpan',
+                                              message: e.toString().replaceFirst('Exception: ', ''),
+                                            );
+                                          }
+                                        }
+                                      },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.teal600,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -784,6 +863,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
   }
 
   Future<void> _deleteReport() async {
+    if (_isSubmitting) return;
     final confirmed = await showAppleConfirmDialog(
       context: context,
       title: 'Hapus Laporan Temuan?',
@@ -795,12 +875,26 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
       isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await ReportService.deleteReport(_reportId);
+      if (!mounted) return;
+      final deletedTitle = _itemData['title']?.toString() ?? 'Temuan';
       Navigator.pop(context, 'deleted');
       AppToast.info(
         context,
         title: 'Laporan Dihapus',
-        message: 'Laporan temuan "${_itemData['title']}" telah dihapus.',
+        message: 'Laporan temuan "$deletedTitle" telah dihapus.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      AppToast.error(
+        context,
+        title: 'Gagal Menghapus',
+        message: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }
@@ -868,16 +962,23 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
   Widget build(BuildContext context) {
     final rawImages = _itemData['images'];
     List<String> images = [];
-    if (rawImages is List) {
-      images = rawImages.map((e) => e.toString()).toList();
-    } else if (_itemData['imageAsset'] != null) {
-      images = [_itemData['imageAsset'].toString()];
+    if (rawImages is List && rawImages.isNotEmpty) {
+      images = rawImages
+          .map((e) => e.toString())
+          .where((s) => s.trim().isNotEmpty)
+          .toList();
+    } else if (_itemData['imageUrl'] != null &&
+        _itemData['imageUrl'].toString().trim().isNotEmpty) {
+      images = [_itemData['imageUrl'].toString().trim()];
+    } else if (_itemData['imageAsset'] != null &&
+        _itemData['imageAsset'].toString().trim().isNotEmpty) {
+      images = [_itemData['imageAsset'].toString().trim()];
     }
 
     final storageType = _itemData['storageType'] as String? ?? 'satpam';
     String storageBadgeTitle = 'Diamankan di Pos Satpam';
     if (storageType == 'official') {
-      storageBadgeTitle = 'Dititipkan di Loket Resmi';
+      storageBadgeTitle = 'Dititipkan di Layanan Kampus';
     } else if (storageType == 'student') {
       storageBadgeTitle = 'Dipegang Penemu';
     }
@@ -946,11 +1047,10 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                               itemCount: images.length,
                               onPageChanged: (idx) => setState(() => _activePhotoIndex = idx),
                               itemBuilder: (context, idx) {
-                                return Image.asset(
-                                  images[idx],
-                                  fit: BoxFit.cover,
+                                return ReportImage(
+                                  source: images[idx],
                                   width: double.infinity,
-                                  errorBuilder: (_, _, _) => _buildFallbackPhoto(),
+                                  fallbackBuilder: _buildFallbackPhoto,
                                 );
                               },
                             ),

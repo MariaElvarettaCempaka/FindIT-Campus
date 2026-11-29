@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:findit_campus/main.dart';
 import 'package:findit_campus/core/campus_locations.dart';
+import 'package:findit_campus/models/report_item_model.dart';
 import 'package:findit_campus/services/auth_service.dart';
 import 'package:findit_campus/services/cloudinary_service.dart';
+import 'package:findit_campus/services/notification_service.dart';
 
 void main() {
   testWidgets('FindIT Campus smoke test', (WidgetTester tester) async {
@@ -160,6 +162,188 @@ void main() {
         ),
         isTrue,
       );
+    });
+  });
+
+  group('ReportItemModel konversi FoundDetailScreen (Orang 4)', () {
+    test('toFoundItemMap menyertakan id, userId, statusLabel, dan isCompleted', () {
+      final model = ReportItemModel(
+        id: 'rep_99',
+        userId: 'uid_ayu',
+        title: 'Piala Lomba',
+        category: 'Lainnya',
+        location: 'Kantin Pusat Ketintang',
+        campus: 'Ketintang',
+        date: '29 Nov 2026',
+        timeAgo: '10 menit lalu',
+        timeSession: 'Siang (11.00 - 15.00)',
+        description: 'Piala warna emas',
+        reporterName: 'Ayu Artha',
+        reporterPhone: '08123456789',
+        isLost: false,
+        status: 'Selesai',
+        resolvedDate: '29 Nov 2026',
+      );
+
+      final map = model.toFoundItemMap();
+      expect(map['id'], 'rep_99');
+      expect(map['userId'], 'uid_ayu');
+      expect(map['status'], 'Selesai');
+      expect(map['statusLabel'], 'Selesai');
+      expect(map['isCompleted'], isTrue);
+      expect(map['timeSession'], 'Siang (11.00 - 15.00)');
+    });
+  });
+
+  group('CampusLocations GPS real-time resolver', () {
+    test('koordinat dekat Perpustakaan Ketintang mendeteksi hotspot dan kampus Ketintang', () {
+      final resolved = resolveNearestLocation(-7.31505, 112.72775);
+      expect(resolved.isInsideCampus, isTrue);
+      expect(resolved.campus, 'Ketintang');
+      expect(resolved.nearestHotspot?.id, 'perpus_ketintang');
+      expect(resolveCampusFromSelection(resolved.displayLabel), 'Ketintang');
+      expect(resolveSelectedHotspotKey(resolved.displayLabel), 'perpus');
+    });
+
+    test('koordinat dekat GOR Bima mendeteksi hotspot dan kampus Lidah Wetan', () {
+      final resolved = resolveNearestLocation(-7.30395, 112.67255);
+      expect(resolved.isInsideCampus, isTrue);
+      expect(resolved.campus, 'Lidah Wetan');
+      expect(resolved.nearestHotspot?.id, 'gor_bima');
+      expect(resolveCampusFromSelection(resolved.displayLabel), 'Lidah Wetan');
+      expect(resolveSelectedHotspotKey(resolved.displayLabel), 'gor');
+    });
+
+    test('koordinat di luar radius kampus memakai placemark asli tanpa embel-embel kampus', () {
+      final resolved = resolveNearestLocation(
+        -7.3600,
+        112.7300,
+        placemarkLabel: 'Waru, Sidoarjo',
+      );
+      expect(resolved.isInsideCampus, isFalse);
+      expect(resolved.campus, 'Ketintang');
+      expect(resolved.displayLabel, 'Waru, Sidoarjo');
+      expect(
+        matchesSelectedLocation(
+          resolved.displayLabel,
+          campus: 'Ketintang',
+          locationName: 'Gedung E1 FT',
+          overrideCampus: resolved.campus,
+          ignoreHotspot: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('extractAreaLabelFromNominatim memformat nama kecamatan dan kota dengan ringkas', () {
+      expect(
+        extractAreaLabelFromNominatim({
+          'suburb': 'Rungkut',
+          'city': 'Surabaya',
+          'state': 'Jawa Timur',
+        }),
+        'Rungkut, Surabaya',
+      );
+      expect(
+        extractAreaLabelFromNominatim({
+          'village': 'Ketintang',
+          'city': 'Surabaya',
+        }),
+        'Ketintang, Surabaya',
+      );
+    });
+  });
+
+  group('NotificationService real-time builder & timeline', () {
+    test('resolveTimeSection dan formatTimeAgo mengelompokkan hari dengan akurat', () {
+      final now = DateTime(2026, 11, 29, 18, 0);
+      expect(
+        NotificationService.resolveTimeSection(
+          DateTime(2026, 11, 29, 17, 45),
+          now: now,
+        ),
+        'HARI INI',
+      );
+      expect(
+        NotificationService.formatTimeAgo(
+          DateTime(2026, 11, 29, 17, 45),
+          now: now,
+        ),
+        '15 menit lalu',
+      );
+      expect(
+        NotificationService.resolveTimeSection(
+          DateTime(2026, 11, 28, 14, 15),
+          now: now,
+        ),
+        'KEMARIN',
+      );
+      expect(
+        NotificationService.resolveTimeSection(
+          DateTime(2026, 11, 25, 10, 0),
+          now: now,
+        ),
+        'PEKAN LALU',
+      );
+    });
+
+    test('buildNotificationsFromReports menghasilkan notifikasi riil, readIds, dan dismissedIds', () {
+      final now = DateTime(2026, 11, 29, 18, 0);
+      final userReportOld = ReportItemModel(
+        id: 'rep_u1',
+        userId: 'u_me',
+        title: 'KTM UNESA',
+        category: 'KTM',
+        location: 'Perpustakaan Pusat',
+        campus: 'Ketintang',
+        date: '27 Nov 2026',
+        timeAgo: '2 hari lalu',
+        timeSession: 'Siang (11.00 - 15.00)',
+        description: 'Kartu hilang',
+        reporterName: 'Farrel',
+        reporterPhone: '08123',
+        isLost: true,
+        isOwner: true,
+        status: 'Dalam Proses',
+        createdAt: DateTime(2026, 11, 27, 15, 0),
+      );
+
+      final foundCampusSpot = ReportItemModel(
+        id: 'rep_f1',
+        userId: 'u_other',
+        title: 'Kunci Motor',
+        category: 'Kunci',
+        location: 'Parkir FT',
+        campus: 'Ketintang',
+        date: '29 Nov 2026',
+        timeAgo: '20 menit lalu',
+        timeSession: 'Sore (15.00 - 18.00)',
+        description: 'Dititipkan ke satpam',
+        reporterName: 'Budi',
+        reporterPhone: '08129',
+        isLost: false,
+        isOwner: false,
+        storageType: 'satpam',
+        storageLabel: 'Pos Satpam FT',
+        createdAt: DateTime(2026, 11, 29, 17, 40),
+      );
+
+      final notifs = NotificationService.buildNotificationsFromReports(
+        userReports: [userReportOld],
+        campusFoundReports: [foundCampusSpot],
+        readIds: {'campus_spot_rep_f1'},
+        dismissedIds: {'my_active_rep_u1'},
+        now: now,
+      );
+
+      // my_active_rep_u1 ter-dismiss, tersisa pengingat >= 2 hari & broadcast pos satpam
+      expect(notifs.length, 2);
+      expect(notifs.first.id, 'campus_spot_rep_f1');
+      expect(notifs.first.isRead, isTrue);
+      expect(notifs.first.category, AppNotificationCategory.campusBroadcast);
+      expect(notifs.last.id, 'my_reminder_rep_u1');
+      expect(notifs.last.isRead, isFalse);
+      expect(notifs.last.timeSection, 'PEKAN LALU');
     });
   });
 }

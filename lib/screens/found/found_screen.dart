@@ -12,11 +12,15 @@ import '../../widgets/location_command_palette.dart';
 import '../../widgets/notification_command_palette.dart';
 import '../../widgets/app_toast_stack.dart';
 import '../../widgets/apple_confirm_dialog.dart';
+import '../../widgets/report_image.dart';
 import '../../widgets/status_chip.dart';
+import '../detail/found_detail_screen.dart';
 import '../search/search_screen.dart';
 import '../profile/profile_screen.dart';
 import '../post/post_report_screen.dart';
 import '../../models/report_item_model.dart';
+import '../../services/location_service.dart';
+import '../../services/notification_service.dart';
 import '../../services/report_service.dart';
 
 /// Halaman Barang Ditemukan (Found Screen) — FindIT Campus
@@ -64,7 +68,6 @@ class _FoundScreenState extends State<FoundScreen> {
 
   // State Notifikasi & Interaksi Header
   bool _isBellPressed = false;
-  int _unreadNotifCount = 3;
 
   // Kategori Barang
   final List<String> _categories = [
@@ -76,14 +79,18 @@ class _FoundScreenState extends State<FoundScreen> {
     'Aksesoris',
   ];
 
-  // Kampus terpilih dari Location Command Palette
-  String get _selectedCampus => resolveCampusFromSelection(_currentCampusLocation);
+  // Kampus terpilih dari Location Command Palette / GPS real-time
+  String get _selectedCampus =>
+      LocationService.resolveEffectiveCampus(_currentCampusLocation);
   bool get _isHotspotFilterActive =>
+      !LocationService.isGpsOutsideCampus &&
       resolveSelectedHotspotKey(_currentCampusLocation) != null;
 
   @override
   void initState() {
     super.initState();
+    _currentCampusLocation = LocationService.activeLocationNotifier.value;
+    LocationService.activeLocationNotifier.addListener(_onGlobalLocationChanged);
     if (widget.initialCategory != null) {
       final index = _categories.indexOf(widget.initialCategory!);
       if (index != -1) {
@@ -95,8 +102,20 @@ class _FoundScreenState extends State<FoundScreen> {
     }
   }
 
+  void _onGlobalLocationChanged() {
+    if (!mounted) return;
+    final nextLocation = LocationService.activeLocationNotifier.value;
+    if (_currentCampusLocation != nextLocation) {
+      setState(() {
+        _currentCampusLocation = nextLocation;
+      });
+    }
+  }
+
   @override
   void dispose() {
+    LocationService.activeLocationNotifier
+        .removeListener(_onGlobalLocationChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -116,6 +135,8 @@ class _FoundScreenState extends State<FoundScreen> {
         campus: item.campus,
         locationName: item.location,
         campusLocationId: item.campusLocationId,
+        overrideCampus: _selectedCampus,
+        ignoreHotspot: LocationService.isGpsOutsideCampus,
       )) {
         return false;
       }
@@ -204,7 +225,19 @@ class _FoundScreenState extends State<FoundScreen> {
       backgroundColor: Colors.transparent,
       builder: (modalContext) {
         final storageType = item['storageType'] as String;
-        final images = (item['images'] as List<String>?) ?? <String>[];
+        final rawImages = item['images'] as List?;
+        final images = (rawImages != null && rawImages.isNotEmpty)
+            ? rawImages
+                .map((e) => e.toString())
+                .where((s) => s.trim().isNotEmpty)
+                .toList()
+            : (item['imageUrl'] != null &&
+                    item['imageUrl'].toString().trim().isNotEmpty)
+                ? [item['imageUrl'].toString().trim()]
+                : (item['imageAsset'] != null &&
+                        item['imageAsset'].toString().trim().isNotEmpty)
+                    ? [item['imageAsset'].toString().trim()]
+                    : <String>[];
         int activePhotoIndex = 0;
 
         Color badgeColor;
@@ -218,7 +251,7 @@ class _FoundScreenState extends State<FoundScreen> {
         } else if (storageType == 'official') {
           badgeColor = const Color(0xFFFFE8A3).withValues(alpha: 0.35);
           badgeTextColor = const Color(0xFF7A5400);
-          badgeTitle = 'Dititipkan di Loket Resmi Kampus';
+          badgeTitle = 'Dititipkan di Layanan Kampus';
         } else {
           badgeColor = const Color(0xFFCFEFE3).withValues(alpha: 0.50);
           badgeTextColor = const Color(0xFF0D4F44);
@@ -341,19 +374,9 @@ class _FoundScreenState extends State<FoundScreen> {
                                         });
                                       },
                                       itemBuilder: (context, idx) {
-                                        return Image.asset(
-                                          images[idx],
-                                          fit: BoxFit.cover,
+                                        return ReportImage(
+                                          source: images[idx],
                                           width: double.infinity,
-                                          errorBuilder: (context, error,
-                                                  stackTrace) =>
-                                              const Center(
-                                            child: Icon(
-                                              Icons.image_not_supported_outlined,
-                                              color: Color(0xFF17695D),
-                                              size: 32,
-                                            ),
-                                          ),
                                         );
                                       },
                                     ),
@@ -1137,7 +1160,7 @@ class _FoundScreenState extends State<FoundScreen> {
                     if (context.mounted) {
                       AppToast.success(
                         context,
-                        title: 'Laporan Dibuat 🎉',
+                        title: 'Laporan Dibuat',
                         message: 'Barang temuan berhasil dicatat dalam katalog.',
                       );
                     }
@@ -1185,80 +1208,86 @@ class _FoundScreenState extends State<FoundScreen> {
                 ),
               ],
             ),
-            // Notifikasi Bell Circle (49x49) dengan Tactile Bounce & Badge Dot (Presisi 1:1 dengan Home)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (_) => setState(() => _isBellPressed = true),
-              onTapCancel: () => setState(() => _isBellPressed = false),
-              onTap: () async {
-                setState(() => _isBellPressed = false);
-                final remainingUnread = await showNotificationCommandPalette(
-                  context,
-                  initialUnreadCount: _unreadNotifCount,
-                  isAlreadyOnFoundScreen: true,
-                );
-                if (mounted && remainingUnread != null) {
-                  setState(() {
-                    _unreadNotifCount = remainingUnread;
-                  });
-                }
-              },
-              child: AnimatedScale(
-                scale: _isBellPressed ? 0.90 : 1.0,
-                duration: const Duration(milliseconds: 110),
-                curve: Curves.easeOutCubic,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  curve: Curves.easeOutCubic,
-                  width: 49,
-                  height: 49,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFDEE8E2).withValues(alpha: 0.6),
-                      width: 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF12302E).withValues(
-                          alpha: _isBellPressed ? 0.03 : 0.08,
+            // Notifikasi Bell Circle (49x49) dengan Tactile Bounce & Badge Dot Real-time
+            StreamBuilder<int>(
+              stream: NotificationService.getUnreadCountStream(
+                campus: _selectedCampus,
+              ),
+              initialData: 0,
+              builder: (context, snapshot) {
+                final unreadCount = snapshot.data ?? 0;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (_) => setState(() => _isBellPressed = true),
+                  onTapCancel: () => setState(() => _isBellPressed = false),
+                  onTap: () async {
+                    setState(() => _isBellPressed = false);
+                    await showNotificationCommandPalette(
+                      context,
+                      initialUnreadCount: unreadCount,
+                      isAlreadyOnFoundScreen: true,
+                    );
+                  },
+                  child: AnimatedScale(
+                    scale: _isBellPressed ? 0.90 : 1.0,
+                    duration: const Duration(milliseconds: 110),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      curve: Curves.easeOutCubic,
+                      width: 49,
+                      height: 49,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFDEE8E2).withValues(alpha: 0.6),
+                          width: 1,
                         ),
-                        offset: _isBellPressed ? const Offset(0, 2) : const Offset(0, 4),
-                        blurRadius: _isBellPressed ? 4 : 12,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF12302E).withValues(
+                              alpha: _isBellPressed ? 0.03 : 0.08,
+                            ),
+                            offset: _isBellPressed
+                                ? const Offset(0, 2)
+                                : const Offset(0, 4),
+                            blurRadius: _isBellPressed ? 4 : 12,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      const Icon(
-                        Icons.notifications_none_rounded,
-                        color: Color(0xFF12312E),
-                        size: 24,
-                      ),
-                      // Active notification indicator dot (Hanya muncul jika ada unread)
-                      if (_unreadNotifCount > 0)
-                        Positioned(
-                          top: 13,
-                          right: 14,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: AppColors.coral500,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 1.5,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Icon(
+                            Icons.notifications_none_rounded,
+                            color: Color(0xFF12312E),
+                            size: 24,
+                          ),
+                          // Active notification indicator dot (Real-time dari Firestore)
+                          if (unreadCount > 0)
+                            Positioned(
+                              top: 13,
+                              right: 14,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: AppColors.coral500,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.5,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ],
         ),
@@ -1276,34 +1305,41 @@ class _FoundScreenState extends State<FoundScreen> {
             scale: _isLocationPressed ? 0.96 : 1.0,
             duration: const Duration(milliseconds: 100),
             curve: Curves.easeOutCubic,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.location_on_outlined,
-                  size: 16,
-                  color: AppColors.actionPrimary,
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    _currentCampusLocation,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: LocationService.isRealtimeGpsEnabled,
+              builder: (context, isGpsLive, _) {
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isGpsLive
+                          ? Icons.my_location_rounded
+                          : Icons.location_on_outlined,
+                      size: 16,
                       color: AppColors.actionPrimary,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 18,
-                  color: AppColors.actionPrimary,
-                ),
-              ],
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        _currentCampusLocation,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.actionPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: AppColors.actionPrimary,
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -1521,7 +1557,7 @@ class _FoundScreenState extends State<FoundScreen> {
       {'key': 'semua', 'label': 'Semua Titik Simpan'},
       {'key': 'satpam', 'label': '🛡️ Di Pos Satpam'},
       {'key': 'student', 'label': '🎒 Dipegang Penemu'},
-      {'key': 'official', 'label': '🏛️ Di Loket / Perpus'},
+      {'key': 'official', 'label': '🏛️ Di Layanan Kampus'},
     ];
 
     return SingleChildScrollView(
@@ -1681,8 +1717,24 @@ class _FoundScreenState extends State<FoundScreen> {
       badgeText = const Color(0xFF0D4F44);
     }
 
+    final isOwner = item['isOwner'] == true;
+
     return _TactileCardWrapper(
-      onTap: () => _showClaimDetailsModal(item),
+      onTap: () {
+        if (isOwner) {
+          Navigator.push(
+            context,
+            SmoothPageRoute(
+              child: FoundDetailScreen(
+                item: item,
+                isOwner: true,
+              ),
+            ),
+          );
+        } else {
+          _showClaimDetailsModal(item);
+        }
+      },
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(16),
@@ -1781,6 +1833,25 @@ class _FoundScreenState extends State<FoundScreen> {
                               ),
                             ),
                           ),
+                          if (isOwner) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF17695D).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'Milikmu',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF17695D),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 6),

@@ -7,6 +7,7 @@ import '../../core/app_colors.dart';
 import '../../core/app_dimens.dart';
 import '../../core/campus_locations.dart';
 import '../../models/report_item_model.dart';
+import '../../services/report_service.dart';
 import '../../widgets/app_toast_stack.dart';
 import '../../widgets/apple_confirm_dialog.dart';
 import '../../widgets/status_chip.dart';
@@ -71,6 +72,7 @@ class _DetailScreenState extends State<DetailScreen> {
   bool _isReopenPressed = false;
   bool _isEditPressed = false;
   bool _isDeletePressed = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -378,6 +380,7 @@ class _DetailScreenState extends State<DetailScreen> {
     );
 
     if (confirmed == true) {
+      ReportService.incrementResponseCount(_item.id);
       final message = Uri.encodeComponent(
         'Halo ${_item.reporterName}, saya melihat laporan kehilangan barang "${_item.title}" di FindIT Campus. Saya menemukan barang serupa dan ingin mencocokkannya.',
       );
@@ -404,6 +407,7 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _markAsCompleted() async {
+    if (_isSubmitting) return;
     final confirmed = await showAppleConfirmDialog(
       context: context,
       title: 'Tandai Laporan Selesai?',
@@ -414,20 +418,35 @@ class _DetailScreenState extends State<DetailScreen> {
       iconBgColor: AppColors.mint200,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await ReportService.updateReportStatus(_item.id, 'Selesai');
+      if (!mounted) return;
       setState(() {
+        _isSubmitting = false;
         _item.status = 'Selesai';
         _item.resolvedDate = 'Hari ini';
       });
       AppToast.success(
         context,
-        title: 'Laporan Selesai 🎉',
+        title: 'Laporan Selesai',
         message: 'Status "${_item.title}" berhasil diubah menjadi Selesai.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      AppToast.error(
+        context,
+        title: 'Gagal Mengubah Status',
+        message: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }
 
   Future<void> _reopenReport() async {
+    if (_isSubmitting) return;
     final confirmed = await showAppleConfirmDialog(
       context: context,
       title: 'Buka Kembali Laporan?',
@@ -438,15 +457,29 @@ class _DetailScreenState extends State<DetailScreen> {
       iconBgColor: const Color(0xFFE8F5F2),
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await ReportService.updateReportStatus(_item.id, 'Dalam Proses');
+      if (!mounted) return;
       setState(() {
+        _isSubmitting = false;
         _item.status = 'Dalam Proses';
         _item.resolvedDate = null;
       });
       AppToast.success(
         context,
-        title: 'Laporan Dibuka Kembali 🔄',
+        title: 'Laporan Dibuka Kembali',
         message: 'Status "${_item.title}" berhasil diubah kembali menjadi Dalam Proses.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      AppToast.error(
+        context,
+        title: 'Gagal Membuka Laporan',
+        message: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }
@@ -1010,23 +1043,64 @@ class _DetailScreenState extends State<DetailScreen> {
                               width: double.infinity,
                               height: 50,
                               child: ElevatedButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _item = _item.copyWith(
-                                      title: titleCtrl.text.trim(),
-                                      category: selectedCategory,
-                                      location: locCtrl.text.trim(),
-                                      description: descCtrl.text.trim(),
-                                      reporterPhone: phoneCtrl.text.trim(),
-                                    );
-                                  });
-                                  Navigator.pop(editCtx);
-                                  AppToast.success(
-                                    context,
-                                    title: 'Laporan Diperbarui',
-                                    message: 'Perubahan pada laporan kehilangan berhasil disimpan.',
-                                  );
-                                },
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () async {
+                                        final newTitle = titleCtrl.text.trim();
+                                        final newLoc = locCtrl.text.trim();
+                                        final newDesc = descCtrl.text.trim();
+                                        final newPhone = phoneCtrl.text.trim();
+
+                                        if (newTitle.isEmpty || newLoc.isEmpty || newDesc.isEmpty) {
+                                          AppToast.warning(
+                                            context,
+                                            title: 'Kolom Belum Lengkap',
+                                            message: 'Judul, lokasi, dan deskripsi barang wajib diisi.',
+                                          );
+                                          return;
+                                        }
+
+                                        setSheetState(() => _isSubmitting = true);
+                                        try {
+                                          await ReportService.updateReport(_item.id, {
+                                            'title': newTitle,
+                                            'category': selectedCategory,
+                                            'location': newLoc,
+                                            'campus': selectedCampus,
+                                            'description': newDesc,
+                                            'reporterPhone': newPhone,
+                                            'timeSession': ?selectedTimeSession,
+                                          });
+                                          if (!mounted) return;
+                                          setState(() {
+                                            _isSubmitting = false;
+                                            _item = _item.copyWith(
+                                              title: newTitle,
+                                              category: selectedCategory,
+                                              location: newLoc,
+                                              campus: selectedCampus,
+                                              description: newDesc,
+                                              reporterPhone: newPhone,
+                                              timeSession: selectedTimeSession ?? _item.timeSession,
+                                            );
+                                          });
+                                          if (editCtx.mounted) Navigator.pop(editCtx);
+                                          AppToast.success(
+                                            this.context,
+                                            title: 'Laporan Diperbarui',
+                                            message: 'Perubahan pada laporan kehilangan berhasil disimpan.',
+                                          );
+                                        } catch (e) {
+                                          if (mounted) {
+                                            setSheetState(() => _isSubmitting = false);
+                                            AppToast.error(
+                                              this.context,
+                                              title: 'Gagal Menyimpan',
+                                              message: e.toString().replaceFirst('Exception: ', ''),
+                                            );
+                                          }
+                                        }
+                                      },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.teal600,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -1057,6 +1131,7 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _deleteReport() async {
+    if (_isSubmitting) return;
     final confirmed = await showAppleConfirmDialog(
       context: context,
       title: 'Hapus Laporan?',
@@ -1068,12 +1143,26 @@ class _DetailScreenState extends State<DetailScreen> {
       isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await ReportService.deleteReport(_item.id);
+      if (!mounted) return;
+      final deletedTitle = _item.title;
       Navigator.pop(context, 'deleted');
       AppToast.info(
         context,
         title: 'Laporan Dihapus',
-        message: 'Laporan "${_item.title}" berhasil dihapus.',
+        message: 'Laporan "$deletedTitle" berhasil dihapus.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      AppToast.error(
+        context,
+        title: 'Gagal Menghapus',
+        message: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }

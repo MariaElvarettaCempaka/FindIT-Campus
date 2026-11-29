@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../services/location_service.dart';
+
 /// Item model lokasi kampus
 class CampusLocationItem {
   final String id;
@@ -93,6 +95,8 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
   String _query = '';
   int? _hoveredIndex;
   bool _isLocatingGps = false;
+  String? _gpsErrorMessage;
+  GpsResolveStatus? _gpsErrorStatus;
 
   // Database Lokasi & Hotspot Kampus (default 0 laporan, disinkronkan real-time dari Firestore)
   final List<CampusLocationItem> _allLocations = const [
@@ -307,12 +311,26 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
   void _selectLocation(CampusLocationItem item) async {
     if (item.category == 'gps') {
       if (_isLocatingGps) return;
-      setState(() => _isLocatingGps = true);
-      // shortcut: simulated GPS resolution, upgrade to geolocator when Android/iOS manifests and device testing are ready
-      await Future.delayed(const Duration(milliseconds: 600));
+      setState(() {
+        _isLocatingGps = true;
+        _gpsErrorMessage = null;
+        _gpsErrorStatus = null;
+      });
+      final result = await LocationService.resolveCurrentLocation();
       if (!mounted) return;
-      Navigator.pop(context, 'UNESA Ketintang (GPS Terdekat)');
+      if (result.isSuccess) {
+        Navigator.pop(context, result.resolvedLocation!.displayLabel);
+      } else {
+        setState(() {
+          _isLocatingGps = false;
+          _gpsErrorMessage =
+              result.errorMessage ?? 'Lokasi GPS belum dapat dideteksi.';
+          _gpsErrorStatus = result.status;
+        });
+      }
     } else {
+      await LocationService.selectManualLocation(item.name);
+      if (!mounted) return;
       Navigator.pop(context, item.name);
     }
   }
@@ -515,18 +533,95 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
   // 2. LIST HASIL & KATEGORI LOKASI
   // ===========================================================================
   Widget _buildLocationList(List<CampusLocationItem> items) {
+    final canOpenSettings =
+        _gpsErrorStatus == GpsResolveStatus.serviceDisabled ||
+            _gpsErrorStatus == GpsResolveStatus.permissionDeniedForever;
+
     return ScrollConfiguration(
       behavior: const ScrollBehavior().copyWith(scrollbars: false),
-      child: ListView.builder(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-        physics: const BouncingScrollPhysics(),
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          final isSelected = widget.currentLocation.contains(item.name) ||
-              item.name.contains(widget.currentLocation);
-          final isHovered = _hoveredIndex == index;
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_gpsErrorMessage != null)
+            Container(
+              margin: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.gps_off_rounded,
+                    size: 18,
+                    color: Color(0xFFB45309),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _gpsErrorMessage!,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF78350F),
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                  if (canOpenSettings) ...[
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () {
+                        if (_gpsErrorStatus ==
+                            GpsResolveStatus.serviceDisabled) {
+                          LocationService.openLocationSettings();
+                        } else {
+                          LocationService.openAppSettings();
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFB45309),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Pengaturan',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          Flexible(
+            child: ListView.builder(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+              physics: const BouncingScrollPhysics(),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final isGpsActive =
+                    LocationService.isRealtimeGpsEnabled.value;
+                final isSelected = item.category == 'gps'
+                    ? isGpsActive
+                    : (!isGpsActive &&
+                        (widget.currentLocation.contains(item.name) ||
+                            item.name.contains(widget.currentLocation)));
+                final isHovered = _hoveredIndex == index;
 
           // Header Kategori jika query kosong
           Widget? sectionHeader;
@@ -621,8 +716,15 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                               const SizedBox(height: 2),
                               Text(
                                 item.category == 'gps' && _isLocatingGps
-                                    ? 'Mendeteksi koordinat terdekat...'
-                                    : item.zone,
+                                    ? 'Mendeteksi koordinat GPS secara real-time...'
+                                    : (item.category == 'gps' &&
+                                            LocationService
+                                                .isRealtimeGpsEnabled.value &&
+                                            LocationService
+                                                    .lastResolvedLocation.value !=
+                                                null
+                                        ? 'Real-time aktif • ${LocationService.lastResolvedLocation.value!.displayLabel}'
+                                        : item.zone),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.plusJakartaSans(
@@ -692,9 +794,12 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                   ),
                 ),
               ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
+      ),
+        ],
       ),
     );
   }

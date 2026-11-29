@@ -16,8 +16,11 @@ import '../found/found_screen.dart';
 import '../profile/profile_screen.dart';
 import '../post/post_report_screen.dart';
 import '../detail/detail_screen.dart';
+import '../detail/found_detail_screen.dart';
 import '../../models/report_item_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/location_service.dart';
+import '../../services/notification_service.dart';
 import '../../services/report_service.dart';
 
 /// Halaman Beranda (Home / Default & Home / Filter Active).
@@ -43,12 +46,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // State untuk micro-interactions
   bool _isBellPressed = false;
-  int _unreadNotificationCount = 3;
   bool _isLocationPressed = false;
   bool _isSortPressed = false;
   bool _isSortLatest = true;
   bool _isMyReportPressed = false;
   bool _isManagePressed = false;
+  bool _isMyReportSwapPressed = false;
+  bool? _selectedMyReportIsLost;
 
   // Lokasi aktif yang dipilih melalui Command Palette
   String _currentLocation = 'UNESA Kampus Ketintang, Surabaya';
@@ -64,13 +68,22 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   // Kampus aktif yang dipilih untuk filtering feed
-  String get _selectedCampus => resolveCampusFromSelection(_currentLocation);
-  bool get _isHotspotFilterActive => resolveSelectedHotspotKey(_currentLocation) != null;
-  String get _activeLocationLabel => formatLocationFilterLabel(_currentLocation);
+  String get _selectedCampus =>
+      LocationService.resolveEffectiveCampus(_currentLocation);
+  bool get _isHotspotFilterActive =>
+      !LocationService.isGpsOutsideCampus &&
+      resolveSelectedHotspotKey(_currentLocation) != null;
+  String get _activeLocationLabel => formatLocationFilterLabel(
+        _currentLocation,
+        overrideCampus: _selectedCampus,
+        ignoreHotspot: LocationService.isGpsOutsideCampus,
+      );
 
   @override
   void initState() {
     super.initState();
+    _currentLocation = LocationService.activeLocationNotifier.value;
+    LocationService.activeLocationNotifier.addListener(_onGlobalLocationChanged);
     _searchFocusNode.addListener(() {
       setState(() {});
     });
@@ -79,8 +92,20 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _onGlobalLocationChanged() {
+    if (!mounted) return;
+    final nextLocation = LocationService.activeLocationNotifier.value;
+    if (_currentLocation != nextLocation) {
+      setState(() {
+        _currentLocation = nextLocation;
+      });
+    }
+  }
+
   @override
   void dispose() {
+    LocationService.activeLocationNotifier
+        .removeListener(_onGlobalLocationChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -89,7 +114,19 @@ class _HomeScreenState extends State<HomeScreen> {
   void _navigateToDetailFromModel(ReportItemModel report) {
     ReportService.incrementViewCount(report.id);
     if (!report.isLost) {
-      // Laporan barang ditemukan diarahkan ke modul FoundScreen (alur klaim satpam)
+      if (report.isOwner) {
+        Navigator.push(
+          context,
+          SmoothPageRoute(
+            child: FoundDetailScreen(
+              item: report.toFoundItemMap(),
+              isOwner: true,
+            ),
+          ),
+        );
+        return;
+      }
+      // Laporan barang ditemukan milik orang lain diarahkan ke modul FoundScreen
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -145,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {});
       AppToast.success(
         context,
-        title: 'Laporan Terkirim 🎉',
+        title: 'Laporan Terkirim',
         message: 'Laporan kamu berhasil masuk ke sistem.',
       );
     }
@@ -311,34 +348,43 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         color: Colors.transparent,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.location_on_outlined,
-                              size: 14,
-                              color: Color(0xFF17695D),
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                _currentLocation,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF5E6E6A),
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: LocationService.isRealtimeGpsEnabled,
+                          builder: (context, isGpsLive, _) {
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isGpsLive
+                                      ? Icons.my_location_rounded
+                                      : Icons.location_on_outlined,
+                                  size: 14,
+                                  color: const Color(0xFF17695D),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 3),
-                            const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 14,
-                              color: Color(0xFF5E6E6A),
-                            ),
-                          ],
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    _currentLocation,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: isGpsLive
+                                          ? const Color(0xFF17695D)
+                                          : const Color(0xFF5E6E6A),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 14,
+                                  color: Color(0xFF5E6E6A),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),
@@ -347,76 +393,83 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            // Notifikasi Bell Circle (49x49) dengan Tactile Bounce & Badge Dot
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (_) => setState(() => _isBellPressed = true),
-              onTapCancel: () => setState(() => _isBellPressed = false),
-              onTap: () async {
-                setState(() => _isBellPressed = false);
-                final remainingUnread = await showNotificationCommandPalette(
-                  context,
-                  initialUnreadCount: _unreadNotificationCount,
-                );
-                if (mounted && remainingUnread != null) {
-                  setState(() {
-                    _unreadNotificationCount = remainingUnread;
-                  });
-                }
-              },
-              child: AnimatedScale(
-                scale: _isBellPressed ? 0.90 : 1.0,
-                duration: const Duration(milliseconds: 110),
-                curve: Curves.easeOutCubic,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  curve: Curves.easeOutCubic,
-                  width: 49,
-                  height: 49,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFDEE8E2).withValues(alpha: 0.6),
-                      width: 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF12302E).withValues(
-                          alpha: _isBellPressed ? 0.03 : 0.08,
-                        ),
-                        offset: _isBellPressed ? const Offset(0, 2) : const Offset(0, 4),
-                        blurRadius: _isBellPressed ? 4 : 12,
-                      ),
-                    ],
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      const Icon(
-                        Icons.notifications_none_rounded,
-                        color: Color(0xFF12312E),
-                        size: 24,
-                      ),
-                      // Active notification indicator dot (Hanya muncul jika ada unread)
-                      if (_unreadNotificationCount > 0)
-                        Positioned(
-                          top: 13,
-                          right: 14,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: AppColors.coral500,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1.5),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+            // Notifikasi Bell Circle (49x49) dengan Tactile Bounce & Badge Dot Real-time
+            StreamBuilder<int>(
+              stream: NotificationService.getUnreadCountStream(
+                campus: _selectedCampus,
               ),
+              initialData: 0,
+              builder: (context, snapshot) {
+                final unreadCount = snapshot.data ?? 0;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (_) => setState(() => _isBellPressed = true),
+                  onTapCancel: () => setState(() => _isBellPressed = false),
+                  onTap: () async {
+                    setState(() => _isBellPressed = false);
+                    await showNotificationCommandPalette(
+                      context,
+                      initialUnreadCount: unreadCount,
+                    );
+                  },
+                  child: AnimatedScale(
+                    scale: _isBellPressed ? 0.90 : 1.0,
+                    duration: const Duration(milliseconds: 110),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      curve: Curves.easeOutCubic,
+                      width: 49,
+                      height: 49,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFDEE8E2).withValues(alpha: 0.6),
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF12302E).withValues(
+                              alpha: _isBellPressed ? 0.03 : 0.08,
+                            ),
+                            offset: _isBellPressed
+                                ? const Offset(0, 2)
+                                : const Offset(0, 4),
+                            blurRadius: _isBellPressed ? 4 : 12,
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Icon(
+                            Icons.notifications_none_rounded,
+                            color: Color(0xFF12312E),
+                            size: 24,
+                          ),
+                          // Active notification indicator dot (Real-time dari Firestore)
+                          if (unreadCount > 0)
+                            Positioned(
+                              top: 13,
+                              right: 14,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: AppColors.coral500,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: Colors.white, width: 1.5),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ],
         );
@@ -711,6 +764,8 @@ class _HomeScreenState extends State<HomeScreen> {
             campus: item.campus,
             locationName: item.location,
             campusLocationId: item.campusLocationId,
+            overrideCampus: _selectedCampus,
+            ignoreHotspot: LocationService.isGpsOutsideCampus,
           );
         }).toList();
 
@@ -799,6 +854,8 @@ class _HomeScreenState extends State<HomeScreen> {
             campus: data['campus']?.toString() ?? 'Ketintang',
             locationName: data['location']?.toString() ?? '',
             campusLocationId: data['campusLocationId']?.toString(),
+            overrideCampus: _selectedCampus,
+            ignoreHotspot: LocationService.isGpsOutsideCampus,
           );
         }).toList();
 
@@ -911,23 +968,112 @@ class _HomeScreenState extends State<HomeScreen> {
           return const SizedBox.shrink();
         }
 
-        final myReport = userReports.first;
+        final lostReports = userReports.where((r) => r.isLost).toList();
+        final foundReports = userReports.where((r) => !r.isLost).toList();
+        final hasBothTypes = lostReports.isNotEmpty && foundReports.isNotEmpty;
+
+        final effectiveIsLost = hasBothTypes
+            ? (_selectedMyReportIsLost ?? userReports.first.isLost)
+            : userReports.first.isLost;
+        final bucketReports = hasBothTypes
+            ? (effectiveIsLost ? lostReports : foundReports)
+            : userReports;
+        final activeInBucket = bucketReports.where((r) => !r.isCompleted);
+        final myReport =
+            activeInBucket.isNotEmpty ? activeInBucket.first : bucketReports.first;
         final activeCount = userReports.where((r) => !r.isCompleted).length;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Judul Seksi + Live Badge Aktif
+            // Judul Seksi + Filter Swap Status + Live Badge Aktif
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Laporan Kamu',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: const Color(0xFF12312E),
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Laporan Kamu',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: const Color(0xFF12312E),
+                        ),
+                      ),
+                      if (hasBothTypes) ...[
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTapDown: (_) =>
+                              setState(() => _isMyReportSwapPressed = true),
+                          onTapUp: (_) {
+                            setState(() {
+                              _isMyReportSwapPressed = false;
+                              _selectedMyReportIsLost = !effectiveIsLost;
+                            });
+                          },
+                          onTapCancel: () =>
+                              setState(() => _isMyReportSwapPressed = false),
+                          child: AnimatedScale(
+                            scale: _isMyReportSwapPressed ? 0.93 : 1.0,
+                            duration: const Duration(milliseconds: 100),
+                            curve: Curves.easeOutCubic,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: effectiveIsLost
+                                    ? const Color(0xFFFDECE8)
+                                    : const Color(0xFFE6F4F0),
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                  color: effectiveIsLost
+                                      ? const Color(0xFFE05D44)
+                                          .withValues(alpha: 0.28)
+                                      : const Color(0xFF17695D)
+                                          .withValues(alpha: 0.24),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AnimatedRotation(
+                                    turns: effectiveIsLost ? 0.0 : 0.5,
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeOutCubic,
+                                    child: Icon(
+                                      Icons.swap_horiz_rounded,
+                                      size: 13,
+                                      color: effectiveIsLost
+                                          ? const Color(0xFFB83B24)
+                                          : const Color(0xFF17695D),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    effectiveIsLost ? 'Hilang' : 'Temuan',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: effectiveIsLost
+                                          ? const Color(0xFFB83B24)
+                                          : const Color(0xFF17695D),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 // Pill status aktif
@@ -969,7 +1115,12 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 12),
 
             // Apple Compact Split Hero Card (~170px)
-            GestureDetector(
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              child: GestureDetector(
+                key: ValueKey('${myReport.id}_$effectiveIsLost'),
               onTapDown: (_) => setState(() => _isMyReportPressed = true),
               onTapUp: (_) {
                 setState(() => _isMyReportPressed = false);
@@ -1253,6 +1404,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
+            ),
           ],
         );
       },
@@ -1369,6 +1521,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 campus: item.campus,
                 locationName: item.location,
                 campusLocationId: item.campusLocationId,
+                overrideCampus: _selectedCampus,
+                ignoreHotspot: LocationService.isGpsOutsideCampus,
               );
             }).toList();
             final displayedItems =

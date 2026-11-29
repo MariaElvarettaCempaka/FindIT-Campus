@@ -43,6 +43,8 @@ dependencies:
   intl: ^0.20.3
   google_fonts: ^6.2.1
   http: ^1.6.0
+  geolocator: ^14.1.2
+  geocoding: ^5.0.1
 
 dev_dependencies:
   flutter_test:

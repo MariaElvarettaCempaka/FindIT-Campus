@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -5,7 +6,11 @@ import 'package:google_fonts/google_fonts.dart';
 import '../core/app_colors.dart';
 import '../core/smooth_page_route.dart';
 import '../main.dart';
+import '../screens/detail/detail_screen.dart';
+import '../screens/detail/found_detail_screen.dart';
 import '../screens/found/found_screen.dart';
+import '../services/location_service.dart';
+import '../services/notification_service.dart';
 import 'app_toast_stack.dart';
 
 /// Kategori Filter Notifikasi
@@ -15,44 +20,11 @@ enum NotificationPaletteCategory {
   campusInfo,
 }
 
-/// Item Model Notifikasi untuk Command Palette
-class PaletteNotificationItem {
-  final String id;
-  final String title;
-  final String sender;
-  final String message;
-  final String targetItemTitle;
-  final String targetLocation;
-  final NotificationPaletteCategory category;
-  final String timeAgo;
-  final String timeSection; // 'HARI INI', 'KEMARIN', 'PEKAN LALU'
-  final IconData icon;
-  final Color iconColor;
-  final Color iconBg;
-  bool isRead;
-
-  PaletteNotificationItem({
-    required this.id,
-    required this.title,
-    required this.sender,
-    required this.message,
-    required this.targetItemTitle,
-    required this.targetLocation,
-    required this.category,
-    required this.timeAgo,
-    required this.timeSection,
-    required this.icon,
-    required this.iconColor,
-    required this.iconBg,
-    this.isRead = false,
-  });
-}
-
 /// Tampilkan Notification Command Palette Modal (Mobile-First Apple Glassy Blur Style)
 /// Terinspirasi dari Motion.dev Command Palette dengan Glassy Translucent Blur khas Apple.
 Future<int?> showNotificationCommandPalette(
   BuildContext context, {
-  required int initialUnreadCount,
+  int initialUnreadCount = 0,
   bool isAlreadyOnFoundScreen = false,
 }) {
   return showGeneralDialog<int>(
@@ -92,7 +64,7 @@ class NotificationCommandPalette extends StatefulWidget {
 
   const NotificationCommandPalette({
     super.key,
-    required this.initialUnreadCount,
+    this.initialUnreadCount = 0,
     this.isAlreadyOnFoundScreen = false,
   });
 
@@ -112,98 +84,44 @@ class _NotificationCommandPaletteState
   int? _pressedItemIndex;
   bool _isMarkAllPressed = false;
   String? _expandedItemId;
+  bool _isLoading = true;
 
-  late List<PaletteNotificationItem> _notifications;
+  List<AppNotificationItem> _notifications = [];
+  StreamSubscription<List<AppNotificationItem>>? _notifSub;
 
   @override
   void initState() {
     super.initState();
-    _notifications = [
-      PaletteNotificationItem(
-        id: 'notif-1',
-        title: 'Laporan Berhasil Dipublikasikan',
-        sender: 'Sistem FindIT Kampus',
-        message:
-            'Laporan kehilangan "Dompet kulit hitam" kamu sudah tayang di feed civitas kampus.',
-        targetItemTitle: 'Dompet kulit hitam',
-        targetLocation: 'Gedung Perkuliahan, Lt. 2',
-        category: NotificationPaletteCategory.myReports,
-        timeAgo: '15 menit lalu',
-        timeSection: 'HARI INI',
-        icon: Icons.check_circle_rounded,
-        iconColor: const Color(0xFF17695D),
-        iconBg: const Color(0xFF17695D).withValues(alpha: 0.12),
-        isRead: false,
-      ),
-      PaletteNotificationItem(
-        id: 'notif-2',
-        title: 'Barang Temuan Baru di Sekitarmu',
-        sender: 'Perpustakaan Pusat • Ketintang',
-        message:
-            'Mahasiswa melaporkan penemuan "Kunci motor Honda" di meja baca lantai 1. Ketuk untuk memeriksa...',
-        targetItemTitle: 'Kunci motor Honda',
-        targetLocation: 'Stasiun Ketintang',
-        category: NotificationPaletteCategory.campusInfo,
-        timeAgo: '45 menit lalu',
-        timeSection: 'HARI INI',
-        icon: Icons.inventory_2_rounded,
-        iconColor: const Color(0xFF2563EB),
-        iconBg: const Color(0xFF2563EB).withValues(alpha: 0.10),
-        isRead: false,
-      ),
-      PaletteNotificationItem(
-        id: 'notif-3',
-        title: 'Pengumuman Pos Satpam Utama',
-        sender: 'Pos Satpam UNESA Ketintang',
-        message:
-            'Ditemukan tas ransel laptop hitam di Gazebo Fakultas Teknik. Bagi pemilik silakan mengambil ke Pos Barat.',
-        targetItemTitle: 'Tas laptop hitam',
-        targetLocation: 'Gazebo FT UNESA',
-        category: NotificationPaletteCategory.campusInfo,
-        timeAgo: '2 jam lalu',
-        timeSection: 'HARI INI',
-        icon: Icons.campaign_rounded,
-        iconColor: AppColors.coral500,
-        iconBg: AppColors.coral500.withValues(alpha: 0.12),
-        isRead: false,
-      ),
-      PaletteNotificationItem(
-        id: 'notif-4',
-        title: 'Pengingat Masa Aktif Laporan',
-        sender: 'Sistem FindIT Kampus',
-        message:
-            'Laporan "Dompet kulit hitam" sudah aktif 2 hari. Sudahkah barangmu kembali? Ketuk untuk memperbarui status.',
-        targetItemTitle: 'Dompet kulit hitam',
-        targetLocation: 'Gedung Perkuliahan, Lt. 2',
-        category: NotificationPaletteCategory.myReports,
-        timeAgo: 'Kemarin, 14.15',
-        timeSection: 'KEMARIN',
-        icon: Icons.access_time_filled_rounded,
-        iconColor: const Color(0xFFD97706),
-        iconBg: const Color(0xFFD97706).withValues(alpha: 0.12),
-        isRead: true,
-      ),
-      PaletteNotificationItem(
-        id: 'notif-5',
-        title: 'Laporan Ditandai Selesai',
-        sender: 'Sistem FindIT Kampus',
-        message:
-            'Laporan temuan "Kacamata hitam frame bulat" telah berhasil diserahterimakan kepada pemiliknya.',
-        targetItemTitle: 'Kacamata hitam frame bulat',
-        targetLocation: 'Perpustakaan Lt. 1',
-        category: NotificationPaletteCategory.myReports,
-        timeAgo: '4 hari lalu',
-        timeSection: 'PEKAN LALU',
-        icon: Icons.task_alt_rounded,
-        iconColor: const Color(0xFF16A34A),
-        iconBg: const Color(0xFF16A34A).withValues(alpha: 0.12),
-        isRead: true,
-      ),
-    ];
+    LocationService.activeLocationNotifier.addListener(_subscribeNotifications);
+    _subscribeNotifications();
+  }
+
+  void _subscribeNotifications() {
+    _notifSub?.cancel();
+    final activeCampus = LocationService.resolveEffectiveCampus(
+        LocationService.activeLocationNotifier.value);
+    _notifSub = NotificationService.getNotificationsStream(
+      campus: activeCampus,
+    ).listen(
+      (items) {
+        if (!mounted) return;
+        setState(() {
+          _notifications = items;
+          _isLoading = false;
+        });
+      },
+      onError: (_) {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+      },
+    );
   }
 
   @override
   void dispose() {
+    _notifSub?.cancel();
+    LocationService.activeLocationNotifier
+        .removeListener(_subscribeNotifications);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -211,26 +129,25 @@ class _NotificationCommandPaletteState
 
   int get _unreadCount => _notifications.where((n) => !n.isRead).length;
 
-  List<PaletteNotificationItem> get _filteredNotifications {
+  List<AppNotificationItem> get _filteredNotifications {
     final query = _searchQuery.trim().toLowerCase();
 
     return _notifications.where((item) {
-      // Filter Kategori
       if (_selectedFilter == NotificationPaletteCategory.myReports &&
-          item.category != NotificationPaletteCategory.myReports) {
+          item.category != AppNotificationCategory.myReport) {
         return false;
       }
       if (_selectedFilter == NotificationPaletteCategory.campusInfo &&
-          item.category != NotificationPaletteCategory.campusInfo) {
+          !item.isCampusInfo) {
         return false;
       }
 
-      // Filter Query Pencarian
       if (query.isNotEmpty) {
         final matches = item.title.toLowerCase().contains(query) ||
             item.sender.toLowerCase().contains(query) ||
             item.message.toLowerCase().contains(query) ||
-            item.targetItemTitle.toLowerCase().contains(query);
+            item.targetItemTitle.toLowerCase().contains(query) ||
+            item.targetLocation.toLowerCase().contains(query);
         if (!matches) return false;
       }
 
@@ -238,12 +155,12 @@ class _NotificationCommandPaletteState
     }).toList();
   }
 
-  void _markAllAsRead() {
-    setState(() {
-      for (var item in _notifications) {
-        item.isRead = true;
-      }
-    });
+  Future<void> _markAllAsRead() async {
+    final unreadItems = _notifications.where((n) => !n.isRead).toList();
+    if (unreadItems.isEmpty) return;
+
+    await NotificationService.markAllAsRead(unreadItems);
+    if (!mounted) return;
     AppToast.success(
       context,
       title: 'Pemberitahuan Dibaca',
@@ -251,9 +168,11 @@ class _NotificationCommandPaletteState
     );
   }
 
-  void _handleItemTap(PaletteNotificationItem item) {
+  void _handleItemTap(AppNotificationItem item) {
+    if (!item.isRead) {
+      NotificationService.markAsRead(item);
+    }
     setState(() {
-      item.isRead = true;
       if (_expandedItemId == item.id) {
         _expandedItemId = null;
       } else {
@@ -262,59 +181,53 @@ class _NotificationCommandPaletteState
     });
   }
 
-  void _openItemDetail(PaletteNotificationItem item) {
-    setState(() {
-      item.isRead = true;
-    });
+  void _openItemDetail(AppNotificationItem item) {
+    if (!item.isRead) {
+      NotificationService.markAsRead(item);
+    }
 
     final unread = _unreadCount;
-    // Tutup modal
     Navigator.pop(context, unread);
 
-    // Navigasi ke Halaman Ditemukan jika dibuka dari halaman lain
-    if (!widget.isAlreadyOnFoundScreen) {
-      final nav = FindITCampusApp.navigatorKey.currentState;
-      if (nav != null) {
+    final report = item.report;
+    final nav = FindITCampusApp.navigatorKey.currentState;
+    if (report != null && nav != null) {
+      if (report.isLost) {
         nav.push(
-          SmoothPageRoute(child: const FoundScreen()),
+          SmoothPageRoute(
+            child: DetailScreen(
+              report: report,
+              isOwner: report.isOwner,
+            ),
+          ),
         );
+        return;
+      }
+      if (report.isOwner) {
+        nav.push(
+          SmoothPageRoute(
+            child: FoundDetailScreen(
+              item: report.toFoundItemMap(),
+              isOwner: true,
+            ),
+          ),
+        );
+        return;
       }
     }
 
-    // Tampilkan Toast Stack sesuai Status Lifecycle
-    final isCompleted = item.id == 'notif-5';
-    final isBroadcast = item.id == 'notif-3';
-    final isMyReport = item.id == 'notif-1' || item.id == 'notif-4';
-
-    if (isCompleted) {
-      AppToast.info(
-        null,
-        title: 'Status: Sudah Selesai',
-        message:
-            'Laporan "${item.targetItemTitle}" telah diserahterimakan ke pemilik sah dan diarsipkan dari feed aktif.',
-      );
-    } else if (isBroadcast) {
-      AppToast.info(
-        null,
-        title: 'Pos Satpam Kampus',
-        message:
-            'Barang temuan "${item.targetItemTitle}" siap diambil di ${item.targetLocation}.',
-      );
-    } else if (isMyReport) {
-      AppToast.success(
-        null,
-        title: 'Laporan Civitas Aktif',
-        message:
-            'Laporan "${item.targetItemTitle}" kamu sedang aktif dipantau di sistem kampus.',
-      );
-    } else {
-      AppToast.success(
-        null,
-        title: 'Barang Temuan Aktif',
-        message:
-            'Menampilkan rincian temuan: "${item.targetItemTitle}" (${item.targetLocation}).',
+    if (!widget.isAlreadyOnFoundScreen && nav != null) {
+      nav.push(
+        SmoothPageRoute(child: const FoundScreen()),
       );
     }
+
+    AppToast.info(
+      null,
+      title: 'Barang Temuan Aktif',
+      message:
+          'Menampilkan informasi "${item.targetItemTitle}" di ${item.targetLocation}.',
+    );
   }
 
   @override
@@ -378,9 +291,15 @@ class _NotificationCommandPaletteState
 
                       // 3. Scrollable Notification List
                       Expanded(
-                        child: filtered.isEmpty
-                            ? _buildEmptyState()
-                            : _buildNotificationList(filtered),
+                        child: _isLoading
+                            ? const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF17695D),
+                                ),
+                              )
+                            : (filtered.isEmpty
+                                ? _buildEmptyState()
+                                : _buildNotificationList(filtered)),
                       ),
 
                       // 4. Command Palette Footer Bar
@@ -593,9 +512,9 @@ class _NotificationCommandPaletteState
   // ===========================================================================
   // 3. NOTIFICATION LIST DENGAN TIMELINE GROUPING
   // ===========================================================================
-  Widget _buildNotificationList(List<PaletteNotificationItem> items) {
+  Widget _buildNotificationList(List<AppNotificationItem> items) {
     // Grouping berdasarkan timeSection (HARI INI, KEMARIN, PEKAN LALU)
-    final Map<String, List<PaletteNotificationItem>> grouped = {};
+    final Map<String, List<AppNotificationItem>> grouped = {};
     for (var item in items) {
       grouped.putIfAbsent(item.timeSection, () => []).add(item);
     }
@@ -890,7 +809,9 @@ class _NotificationCommandPaletteState
             ),
             const SizedBox(height: 10),
             Text(
-              'Tidak ada notifikasi ditemukan',
+              _notifications.isEmpty
+                  ? 'Belum ada notifikasi baru'
+                  : 'Tidak ada notifikasi ditemukan',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
@@ -899,7 +820,9 @@ class _NotificationCommandPaletteState
             ),
             const SizedBox(height: 4),
             Text(
-              'Coba ganti kata kunci pencarian atau pilih filter kategori lain.',
+              _notifications.isEmpty
+                  ? 'Aktivitas laporanmu dan barang temuan di kampus akan muncul di sini secara real-time.'
+                  : 'Coba ganti kata kunci pencarian atau pilih filter kategori lain.',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 11.5,
                 color: AppColors.textSecondary,
