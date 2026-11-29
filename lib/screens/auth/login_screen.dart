@@ -82,8 +82,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _handleGuestLogin() {
-    AuthService.instance.signInAsGuest();
+  Future<void> _handleGuestLogin() async {
+    await AuthService.instance.signInAsGuest();
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (context) => const HomeScreen()),
