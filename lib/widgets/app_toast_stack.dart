@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../core/app_typography.dart';
 
 import '../main.dart';
 
@@ -464,7 +464,7 @@ class _StackedToastCardState extends State<_StackedToastCard>
                                 if (widget.toast.title != null) ...[
                                   Text(
                                     widget.toast.title!,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
@@ -477,7 +477,7 @@ class _StackedToastCardState extends State<_StackedToastCard>
                                 ],
                                 Text(
                                   widget.toast.message,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 12,
                                     fontWeight: widget.toast.title != null
                                         ? FontWeight.w500
@@ -524,7 +524,7 @@ class _StackedToastCardState extends State<_StackedToastCard>
                                 ),
                                 child: Text(
                                   widget.toast.actionLabel!,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,

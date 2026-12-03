@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_dimens.dart';
+import '../../core/app_typography.dart';
 import '../../core/smooth_page_route.dart';
 import '../../models/report_item_model.dart';
 import '../../services/auth_service.dart';
@@ -66,25 +67,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (index == 0) {
       Navigator.pushReplacement(
         context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => const HomeScreen(),
-          transitionDuration: Duration.zero,
+        SmoothPageRoute(
+          child: const HomeScreen(),
+          isTabSwitch: true,
         ),
       );
     } else if (index == 1) {
       Navigator.pushReplacement(
         context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => const SearchScreen(),
-          transitionDuration: Duration.zero,
+        SmoothPageRoute(
+          child: const SearchScreen(),
+          isTabSwitch: true,
         ),
       );
     } else if (index == 2) {
       Navigator.pushReplacement(
         context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => const FoundScreen(),
-          transitionDuration: Duration.zero,
+        SmoothPageRoute(
+          child: const FoundScreen(),
+          isTabSwitch: true,
         ),
       );
     }
@@ -129,7 +130,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 : 'T';
 
             return Scaffold(
-              backgroundColor: const Color(0xFFFBF8F3), // AppColors.bgCanvas
+              backgroundColor: const Color(0xFFF5F1E8), // Warm Alabaster 60% dominan agar kartu kontras
               body: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -160,15 +161,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         : const Color(0xFFFFD9CC), // Peach
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: Colors.white,
-                                      width: 2.5,
+                                      color: const Color(0xFF12312E),
+                                      width: 2.0,
                                     ),
-                                    boxShadow: [
+                                    boxShadow: const [
                                       BoxShadow(
-                                        color: const Color(0xFF12312E)
-                                            .withValues(alpha: 0.08),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
+                                        color: Color(0xFF12312E),
+                                        offset: Offset(2.5, 3.5),
+                                        blurRadius: 0,
                                       ),
                                     ],
                                   ),
@@ -180,7 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             errorBuilder: (context, error, stackTrace) => Center(
                                               child: Text(
                                                 initial,
-                                                style: GoogleFonts.plusJakartaSans(
+                                                style: AppTypography.style(
                                                   fontSize: 30,
                                                   fontWeight: FontWeight.w800,
                                                   color: const Color(0xFF9B2C12),
@@ -198,7 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                 : Text(
                                                     initial,
                                                     style:
-                                                        GoogleFonts.plusJakartaSans(
+                                                        AppTypography.style(
                                                       fontSize: 30,
                                                       fontWeight: FontWeight.w800,
                                                       color:
@@ -216,7 +216,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     children: [
                                       Text(
                                         name,
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 22,
                                           fontWeight: FontWeight.w800,
                                           color: const Color(0xFF12312E),
@@ -226,7 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         role,
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w400,
                                           color: const Color(0xFF5B6E6B),
@@ -244,13 +244,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Container(
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
+                                decoration: AppDimens.brutalCard(
                                   color: const Color(0xFFE8F5F1),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: const Color(0xFFBFE9DA),
-                                    width: 1.5,
-                                  ),
+                                  radius: 20,
+                                  borderWidth: 1.9,
+                                  shadowOffset: const Offset(3, 4),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         const SizedBox(width: 8),
                                         Text(
                                           'Masuk untuk Fitur Lengkap',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w800,
                                             color: const Color(0xFF12312E),
@@ -276,7 +274,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     const SizedBox(height: 6),
                                     Text(
                                       'Masuk atau daftar akun FindIT Campus untuk membuat laporan barang hilang, melacak status temuan, dan menghubungi pemilik barang secara langsung.',
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: AppTypography.style(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w400,
                                         color: const Color(0xFF5B6E6B),
@@ -306,7 +304,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ),
                                         child: Text(
                                           'Masuk ke Akun',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w800,
                                           ),
@@ -349,7 +347,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             // Label Seksi: AKUN
                             Text(
                               'AKUN',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                                 color: const Color(0xFF5B6E6B),
@@ -358,19 +356,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             const SizedBox(height: 10),
 
-                            // Kartu Daftar Akun (White Card Rounded 24)
+                            // Kartu Daftar Akun (Neo-Brutalist Card)
                             Container(
                               width: double.infinity,
-                              decoration: BoxDecoration(
+                              decoration: AppDimens.brutalCard(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(24),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF12312E).withValues(alpha: 0.05),
-                                    offset: const Offset(0, 6),
-                                    blurRadius: 16,
-                                  ),
-                                ],
+                                radius: 22,
+                                borderWidth: 1.9,
+                                shadowOffset: const Offset(3, 4),
                               ),
                               child: Column(
                                 children: [
@@ -423,7 +416,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       children: [
                                         Text(
                                           '$totalPostingan',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w700,
                                             color: const Color(0xFF5B6E6B),
@@ -475,6 +468,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFCFEFE3), // Mint chip
                                         borderRadius: BorderRadius.circular(13),
+                                        border: Border.all(
+                                          color: const Color(0xFF12312E),
+                                          width: 1.4,
+                                        ),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
@@ -487,7 +484,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           const SizedBox(width: 4),
                                           Text(
                                             'Privat',
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: AppTypography.style(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w800,
                                               color: const Color(0xFF14573F),
@@ -514,7 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             // Label Seksi: PENGATURAN
                             Text(
                               'PENGATURAN',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                                 color: const Color(0xFF5B6E6B),
@@ -523,19 +520,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             const SizedBox(height: 10),
 
-                            // Kartu Daftar Pengaturan (White Card Rounded 24)
+                            // Kartu Daftar Pengaturan (Neo-Brutalist Card)
                             Container(
                               width: double.infinity,
-                              decoration: BoxDecoration(
+                              decoration: AppDimens.brutalCard(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(24),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF12312E).withValues(alpha: 0.05),
-                                    offset: const Offset(0, 6),
-                                    blurRadius: 16,
-                                  ),
-                                ],
+                                radius: 22,
+                                borderWidth: 1.9,
+                                shadowOffset: const Offset(3, 4),
                               ),
                               child: Column(
                                 children: [
@@ -614,13 +606,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   child: Container(
                                     height: 54,
                                     width: double.infinity,
-                                    decoration: BoxDecoration(
-                                      color: Colors.transparent,
-                                      borderRadius: BorderRadius.circular(27),
-                                      border: Border.all(
-                                        color: const Color(0xFFC8431F),
-                                        width: 1.5,
-                                      ),
+                                    decoration: AppDimens.brutalCard(
+                                      color: Colors.white,
+                                      radius: 27,
+                                      borderWidth: 1.8,
+                                      shadowOffset: const Offset(2.5, 3.5),
                                     ),
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.center,
@@ -633,7 +623,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         const SizedBox(width: 8),
                                         Text(
                                           'Keluar',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w800,
                                             color: const Color(0xFFC8431F),
@@ -690,23 +680,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) {
     return Container(
       height: 72,
-      decoration: BoxDecoration(
+      decoration: AppDimens.brutalCard(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF12312E).withValues(alpha: 0.05),
-            offset: const Offset(0, 6),
-            blurRadius: 8,
-          ),
-        ],
+        radius: 18,
+        borderWidth: 1.8,
+        shadowOffset: const Offset(2.5, 3.5),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             value,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 22,
               fontWeight: FontWeight.w800,
               color: const Color(0xFF12312E),
@@ -715,7 +700,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 2),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 12.5,
               fontWeight: FontWeight.w400,
               color: const Color(0xFF5B6E6B),
@@ -747,6 +732,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               decoration: BoxDecoration(
                 color: iconBg,
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFF12312E),
+                  width: 1.4,
+                ),
               ),
               child: Center(
                 child: Icon(
@@ -763,7 +752,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 15,
                       fontWeight:
                           subtitle == null ? FontWeight.w700 : FontWeight.w400,
@@ -776,7 +765,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF12312E),
@@ -818,9 +807,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFBF8F3),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: Color(0xFF12312E), width: 2.0),
       ),
       builder: (sheetCtx) {
         return StatefulBuilder(
@@ -845,7 +835,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 18),
                     Text(
                       'Preferensi Notifikasi',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: const Color(0xFF12312E),
@@ -854,7 +844,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 6),
                     Text(
                       'Atur pemberitahuan laporan kehilangan dan temuan barang.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 13,
                         color: const Color(0xFF5B6E6B),
                       ),
@@ -865,7 +855,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       activeThumbColor: const Color(0xFF1F7A6D),
                       title: Text(
                         'Pemberitahuan Barang Baru',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF12312E),
@@ -873,7 +863,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       subtitle: Text(
                         'Dapatkan notifikasi saat ada barang hilang/ditemukan yang cocok.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 12.5,
                           color: const Color(0xFF5B6E6B),
                         ),
@@ -888,7 +878,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       activeThumbColor: const Color(0xFF1F7A6D),
                       title: Text(
                         'Kontak WhatsApp Pemilik',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF12312E),
@@ -896,7 +886,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       subtitle: Text(
                         'Izinkan penemu menghubungi nomor WhatsApp untuk verifikasi.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 12.5,
                           color: const Color(0xFF5B6E6B),
                         ),
@@ -910,8 +900,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     SizedBox(
                       width: double.infinity,
                       height: 48,
-                      child: ElevatedButton(
-                        onPressed: () {
+                      child: GestureDetector(
+                        onTap: () {
                           Navigator.pop(sheetCtx);
                           AppToast.success(
                             context,
@@ -919,16 +909,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             message: 'Preferensi notifikasi berhasil diperbarui.',
                           );
                         },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1F7A6D),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                        ),
-                        child: Text(
-                          'Selesai',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: AppDimens.brutalCard(
+                            color: const Color(0xFF17695D),
+                            radius: 16,
+                            borderWidth: 1.8,
+                            shadowOffset: const Offset(2.5, 3),
+                          ),
+                          child: Text(
+                            'Selesai',
+                            style: AppTypography.style(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -948,11 +943,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: const Color(0xFFFBF8F3),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: Color(0xFF12312E), width: 2.0),
+        ),
         title: Text(
           'Ketentuan Layanan Kampus',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 18,
             fontWeight: FontWeight.w800,
             color: const Color(0xFF12312E),
@@ -965,7 +963,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Text(
                 'Prosedur Lost & Found Universitas Negeri Surabaya:',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFF12312E),
@@ -977,7 +975,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 '2. Pengambilan barang wajib menunjukkan bukti kepemilikan yang sah (KTM, KTP, ciri khusus, atau bukti nomor IMEI/serial).\n\n'
                 '3. Dilarang memposting informasi palsu atau mengklaim kepemilikan barang yang bukan miliknya.\n\n'
                 '4. FindIT Campus memfasilitasi temu-kembali barang civitas akademika demi lingkungan kampus yang aman dan berintegritas.',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 12.5,
                   color: const Color(0xFF5B6E6B),
                   height: 1.45,
@@ -988,18 +986,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dlgCtx),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1F7A6D),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            ),
-            child: Text(
-              'Saya Mengerti',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
+          GestureDetector(
+            onTap: () => Navigator.pop(dlgCtx),
+            child: Container(
+              width: double.infinity,
+              height: 46,
+              alignment: Alignment.center,
+              decoration: AppDimens.brutalCard(
+                color: const Color(0xFF17695D),
+                radius: 16,
+                borderWidth: 1.8,
+                shadowOffset: const Offset(2.5, 3),
+              ),
+              child: Text(
+                'Saya Mengerti',
+                style: AppTypography.style(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
@@ -1013,8 +1018,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: const Color(0xFFFBF8F3),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: Color(0xFF12312E), width: 2.0),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1035,7 +1043,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 14),
             Text(
               'FindIT Campus',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF12312E),
@@ -1044,7 +1052,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 4),
             Text(
               'Versi 1.0.0 (Build 1)',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF1F7A6D),
@@ -1053,9 +1061,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 14),
             Text(
               'Platform Lost & Found Resmi Civitas Akademika Universitas Negeri Surabaya.\n\n'
-              'Dikembangkan dengan bangga oleh Mahasiswa S1 Sistem Informasi UNESA dalam rangka program studi independen Dicoding.',
+              'Dikembangkan oleh Tim FindIT Campus (Mahasiswa S1 Sistem Informasi UNESA) untuk membantu pelaporan dan pengembalian barang di lingkungan kampus secara cepat dan aman.\n\n'
+              '© 2026 FindIT Campus. All rights reserved.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 12.5,
                 color: const Color(0xFF5B6E6B),
                 height: 1.45,
@@ -1065,15 +1074,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
-          Center(
-            child: TextButton(
-              onPressed: () => Navigator.pop(dlgCtx),
+          GestureDetector(
+            onTap: () => Navigator.pop(dlgCtx),
+            child: Container(
+              width: double.infinity,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: AppDimens.brutalCard(
+                color: Colors.white,
+                radius: 16,
+                borderWidth: 1.8,
+                shadowOffset: const Offset(2, 3),
+              ),
               child: Text(
                 'Tutup',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1F7A6D),
+                  color: const Color(0xFF12312E),
                 ),
               ),
             ),
@@ -1227,14 +1245,21 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
-        child: SingleChildScrollView(
+        child: Container(
+          decoration: AppDimens.brutalCard(
+            color: const Color(0xFFFBF8F3),
+            radius: 24,
+            borderWidth: 2.0,
+            shadowOffset: const Offset(4, 5),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
           child: Column(
@@ -1261,7 +1286,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
               Text(
                 'Keamanan & Sandi',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF12312E),
@@ -1272,7 +1297,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
               Text(
                 'Kelola kata sandi akunmu agar tetap aman terlindungi',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 13,
                   color: const Color(0xFF5B6E6B),
                   height: 1.35,
@@ -1280,13 +1305,17 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
               ),
               const SizedBox(height: 18),
 
-              // Segmented Tabs (Cupertino-style toggle)
+              // Segmented Tabs (Neo-Brutalist toggle)
               Container(
-                height: 44,
+                height: 46,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF2EFE9),
                   borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFF12312E),
+                    width: 1.6,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -1313,7 +1342,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                           alignment: Alignment.center,
                           child: Text(
                             'Ubah Langsung',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 13,
                               fontWeight: _selectedTab == 0 ? FontWeight.w800 : FontWeight.w600,
                               color: _selectedTab == 0 ? const Color(0xFF1F7A6D) : const Color(0xFF5B6E6B),
@@ -1345,7 +1374,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                           alignment: Alignment.center,
                           child: Text(
                             'Reset via Email',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 13,
                               fontWeight: _selectedTab == 1 ? FontWeight.w800 : FontWeight.w600,
                               color: _selectedTab == 1 ? const Color(0xFF1F7A6D) : const Color(0xFF5B6E6B),
@@ -1394,7 +1423,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                     onTap: _isSubmitting ? null : () => setState(() => _selectedTab = 1),
                     child: Text(
                       'Lupa sandi lama? Kirim email',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF1F7A6D),
@@ -1436,7 +1465,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                               children: [
                                 Text(
                                   'Email Terdaftar',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF5B6E6B),
@@ -1444,7 +1473,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                                 ),
                                 Text(
                                   widget.user.email,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w800,
                                     color: const Color(0xFF12312E),
@@ -1458,7 +1487,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                       const SizedBox(height: 12),
                       Text(
                         'Tautan pemulihan kata sandi akan dikirimkan ke email terdaftarmu. Buka tautan tersebut untuk membuat kata sandi baru.',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 12.5,
                           color: const Color(0xFF5B6E6B),
                           height: 1.45,
@@ -1470,29 +1499,27 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
               ],
               const SizedBox(height: 24),
 
-              // Tombol Aksi Simetris (Apple HIG standard >= 44pt touch target)
+              // Tombol Aksi Simetris (Neo-Brutalist)
               Row(
                 children: [
                   Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: OutlinedButton(
-                        onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFE5DFD5)),
-                          backgroundColor: const Color(0xFFF7F5F0),
-                          foregroundColor: const Color(0xFF5B6E6B),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          elevation: 0,
+                    child: GestureDetector(
+                      onTap: _isSubmitting ? null : () => Navigator.pop(context),
+                      child: Container(
+                        height: 48,
+                        alignment: Alignment.center,
+                        decoration: AppDimens.brutalCard(
+                          color: Colors.white,
+                          radius: 16,
+                          borderWidth: 1.8,
+                          shadowOffset: const Offset(2, 3),
                         ),
                         child: Text(
                           'Batal',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF5B6E6B),
+                            color: const Color(0xFF12312E),
                           ),
                         ),
                       ),
@@ -1500,18 +1527,16 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: ElevatedButton(
-                        onPressed: _isSubmitting ? null : _handleSubmit,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1F7A6D),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          disabledBackgroundColor: const Color(0xFF1F7A6D).withValues(alpha: 0.6),
+                    child: GestureDetector(
+                      onTap: _isSubmitting ? null : _handleSubmit,
+                      child: Container(
+                        height: 48,
+                        alignment: Alignment.center,
+                        decoration: AppDimens.brutalCard(
+                          color: const Color(0xFF17695D),
+                          radius: 16,
+                          borderWidth: 1.8,
+                          shadowOffset: const Offset(2.5, 3),
                         ),
                         child: _isSubmitting
                             ? const SizedBox(
@@ -1524,7 +1549,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                               )
                             : Text(
                                 _selectedTab == 0 ? 'Simpan Sandi' : 'Kirim Tautan',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.white,
@@ -1539,6 +1564,8 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
           ),
         ),
       ),
+    ),
+    ),
     );
   }
 
@@ -1555,7 +1582,7 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
       children: [
         Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
             color: const Color(0xFF12312E),
@@ -1563,23 +1590,26 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
         ),
         const SizedBox(height: 6),
         Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFFBF8F3),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE5DFD5)),
+          decoration: AppDimens.brutalCard(
+            color: Colors.white,
+            radius: 14,
+            borderWidth: 1.6,
+            shadowOffset: const Offset(2, 2.5),
           ),
           child: TextField(
             controller: controller,
             obscureText: obscureText,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: const Color(0xFF12312E),
             ),
             decoration: InputDecoration(
+              filled: false,
+              fillColor: Colors.transparent,
               isDense: true,
               hintText: hintText,
-              hintStyle: GoogleFonts.plusJakartaSans(
+              hintStyle: AppTypography.style(
                 fontSize: 13,
                 color: const Color(0xFFA5B2AE),
               ),
@@ -1593,6 +1623,8 @@ class _SecurityModalDialogState extends State<_SecurityModalDialog> {
                 onPressed: onToggleVisibility,
               ),
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
           ),

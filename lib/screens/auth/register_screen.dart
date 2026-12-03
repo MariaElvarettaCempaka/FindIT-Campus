@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/app_toast_stack.dart';
 import '../home/home_screen.dart';
@@ -189,7 +189,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 const SizedBox(width: 6),
                                 RichText(
                                   text: TextSpan(
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -0.2,
@@ -215,7 +215,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // 2. Judul & Subjudul
                         Text(
                           'Buat akun baru',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
@@ -226,7 +226,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(height: 6),
                         Text(
                           'Daftar untuk mulai melaporkan dan melacak barang di kampus.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
                             height: 1.45,
@@ -259,7 +259,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 Expanded(
                                   child: Text(
                                     _generalError!,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                       color: const Color(0xFFC8431F),
@@ -275,7 +275,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // 3. Field: Nama Lengkap
                         Text(
                           'Nama lengkap',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -305,14 +305,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 child: TextField(
                                   controller: _nameController,
                                   textCapitalization: TextCapitalization.words,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'Rani Putri Maharani',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -338,7 +338,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // 3b. Field: Nama Panggilan (Grup Identitas Rapat)
                         Text(
                           'Nama panggilan',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -371,14 +371,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   inputFormatters: [
                                     LengthLimitingTextInputFormatter(20),
                                   ],
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'Contoh: Rani',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -404,7 +404,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           padding: const EdgeInsets.only(left: 12),
                           child: Text(
                             'Dipakai untuk sapaan di beranda, misal: Halo, Rani.',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w400,
                               color: const Color(0xFF5B6E6B),
@@ -416,7 +416,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // 4. Field: Email
                         Text(
                           'Email',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -452,14 +452,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 child: TextField(
                                   controller: _emailController,
                                   keyboardType: TextInputType.emailAddress,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'nama@email.com',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -492,7 +492,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             padding: const EdgeInsets.only(left: 12),
                             child: Text(
                               'Format email belum lengkap, contoh: nama@email.com',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: const Color(0xFFC8431F),
@@ -505,7 +505,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // 5. Field: Password
                         Text(
                           'Password',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -541,14 +541,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 child: TextField(
                                   controller: _passwordController,
                                   obscureText: _obscurePassword,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'Minimal 8 karakter',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -593,7 +593,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             padding: const EdgeInsets.only(left: 12),
                             child: Text(
                               'Minimal 8 karakter',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: const Color(0xFFC8431F),
@@ -606,7 +606,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // 6. Field: Nomor WhatsApp (Split Row: +62 Pill + Input Pill)
                         Text(
                           'Nomor WhatsApp',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -630,7 +630,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               alignment: Alignment.center,
                               child: Text(
                                 '+62',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   color: const Color(0xFF12312E),
@@ -659,14 +659,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   inputFormatters: [
                                     FilteringTextInputFormatter.digitsOnly,
                                   ],
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: '812 3456 7890',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -692,7 +692,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           padding: const EdgeInsets.only(left: 12),
                           child: Text(
                             'Nomor hanya terlihat oleh pengguna terdaftar saat serah terima.',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
                               color: const Color(0xFF5B6E6B),
@@ -727,7 +727,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   )
                                 : Text(
                                     'Daftar',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -745,7 +745,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           children: [
                             Text(
                               'Sudah punya akun? ',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w400,
                                 color: const Color(0xFF5B6E6B),
@@ -758,7 +758,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 padding: const EdgeInsets.symmetric(vertical: 4),
                                 child: Text(
                                   'Masuk',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
                                     color: const Color(0xFF1F7A6B),

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import '../home/home_screen.dart';
 import 'onboarding_screen.dart';
 
@@ -651,7 +651,7 @@ class _SplashScreenState extends State<SplashScreen>
                                             child: Text(
                                               'Hilang',
                                               style:
-                                                  GoogleFonts.plusJakartaSans(
+                                                  AppTypography.style(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w800,
                                                 color: const Color(0xFF9B2C12),
@@ -696,7 +696,7 @@ class _SplashScreenState extends State<SplashScreen>
                                             child: Text(
                                               'Ditemukan',
                                               style:
-                                                  GoogleFonts.plusJakartaSans(
+                                                  AppTypography.style(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w800,
                                                 color: const Color(0xFF14573F),
@@ -724,7 +724,7 @@ class _SplashScreenState extends State<SplashScreen>
                                         RichText(
                                           textAlign: TextAlign.center,
                                           text: TextSpan(
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: AppTypography.style(
                                               fontSize: 42,
                                               fontWeight: FontWeight.w800,
                                               letterSpacing: -1.2,
@@ -747,7 +747,7 @@ class _SplashScreenState extends State<SplashScreen>
                                         Text(
                                           'Hilang? Temukan.\nMenemukan? Kembalikan.',
                                           textAlign: TextAlign.center,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 16,
                                             fontWeight: FontWeight.w500,
                                             height: 1.5,
@@ -842,7 +842,7 @@ class _SplashScreenState extends State<SplashScreen>
                                         const SizedBox(height: 18),
                                         Text(
                                           'FindIT Campus',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 28,
                                             fontWeight: FontWeight.w800,
                                             color: const Color(0xFF12312E),

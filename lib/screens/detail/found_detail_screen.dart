@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/app_dimens.dart';
@@ -239,7 +239,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                           Expanded(
                             child: Text(
                               'Edit Laporan Barang Temuan',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.green950,
@@ -266,7 +266,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                             // 1. Nama Barang Temuan
                             Text(
                               'Nama Barang Temuan',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -286,7 +286,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                             // 2. Kategori Barang
                             Text(
                               'Kategori Barang',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -312,7 +312,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                     ),
                                     child: Text(
                                       cat,
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: AppTypography.style(
                                         fontSize: 12,
                                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                                         color: isSelected ? Colors.white : AppColors.textPrimary,
@@ -330,7 +330,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                               children: [
                                 Text(
                                   'Kampus Penemuan',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.textPrimary,
@@ -354,7 +354,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                             // 4. Status Penitipan Barang
                             Text(
                               'Status & Tempat Penitipan Barang',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -396,7 +396,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                             // 5. Input Lokasi & Rekomendasi Pintar Satpam / Hotspot UNESA
                             Text(
                               'Lokasi Penyimpanan Sekarang',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -480,7 +480,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                             const SizedBox(width: 6),
                                             Text(
                                               'Rekomendasi Pintar Area Kampus UNESA',
-                                              style: GoogleFonts.plusJakartaSans(
+                                              style: AppTypography.style(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w700,
                                                 color: AppColors.teal600,
@@ -529,7 +529,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                                       children: [
                                                         Text(
                                                           loc.name,
-                                                          style: GoogleFonts.plusJakartaSans(
+                                                          style: AppTypography.style(
                                                             fontSize: 12.5,
                                                             fontWeight: FontWeight.w700,
                                                             color: AppColors.green950,
@@ -538,7 +538,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                                         const SizedBox(height: 1.5),
                                                         Text(
                                                           '${loc.area} • UNESA ${loc.campus}',
-                                                          style: GoogleFonts.plusJakartaSans(
+                                                          style: AppTypography.style(
                                                             fontSize: 11,
                                                             color: AppColors.slate600,
                                                           ),
@@ -559,7 +559,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                                     ),
                                                     child: Text(
                                                       loc.campus,
-                                                      style: GoogleFonts.plusJakartaSans(
+                                                      style: AppTypography.style(
                                                         fontSize: 10,
                                                         fontWeight: FontWeight.w700,
                                                         color: isKet ? AppColors.teal600 : AppColors.coral500,
@@ -592,7 +592,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                   const SizedBox(width: 5),
                                   Text(
                                     'Pilih Pos Satpam Cepat UNESA $selectedCampus:',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.slate700,
@@ -627,7 +627,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                           const SizedBox(width: 4),
                                           Text(
                                             preset,
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: AppTypography.style(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
                                               color: AppColors.teal700,
@@ -652,7 +652,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                   const SizedBox(width: 5),
                                   Text(
                                     'Rekomendasi Kata Kunci Area $selectedCampus:',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.slate700,
@@ -683,7 +683,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                       ),
                                       child: Text(
                                         loc.name,
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                           color: AppColors.textPrimary,
@@ -699,7 +699,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                             // 6. Sesi Waktu Penemuan
                             Text(
                               'Waktu Penemuan',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -724,7 +724,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                     ),
                                     child: Text(
                                       session,
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: AppTypography.style(
                                         fontSize: 11.5,
                                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                         color: isSelected ? AppColors.teal700 : AppColors.textSecondary,
@@ -739,7 +739,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                             // 7. Bukti Sah & Catatan Ciri Pengambilan
                             Text(
                               'Bukti Wajib & Catatan Ciri Pengambilan',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -840,7 +840,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                 ),
                                 child: Text(
                                   'Simpan Perubahan',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
@@ -911,7 +911,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
         ),
         child: Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
             color: isSelected ? Colors.white : AppColors.textSecondary,
@@ -946,7 +946,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected ? AppColors.teal700 : AppColors.textPrimary,
@@ -1006,7 +1006,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
         // Title terpusat tanpa tombol share (Sesuai Poin 1)
         title: Text(
           'Detail Laporan Temuan',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 18,
             fontWeight: FontWeight.w800,
             color: AppColors.green950,
@@ -1075,7 +1075,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                         const SizedBox(width: 5),
                                         Text(
                                           'Ciri Rahasia Disamarkan',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w600,
                                             color: Colors.white,
@@ -1099,7 +1099,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                                 ),
                                 child: Text(
                                   '📷 ${_activePhotoIndex + 1} / ${images.length} Foto',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
@@ -1134,7 +1134,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                   const SizedBox(width: 5),
                   Text(
                     'Laporan Temuan Anda',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: AppColors.teal700,
@@ -1146,7 +1146,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
 
             Text(
               _itemData['title'] as String? ?? 'Barang Temuan',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
@@ -1157,35 +1157,38 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const StatusChip.found(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE8F5F2),
                     borderRadius: BorderRadius.circular(AppDimens.radius99),
                   ),
                   child: Text(
                     storageBadgeTitle,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
+                    style: AppTypography.style(
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: AppColors.teal700,
+                      height: 1.2,
                     ),
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
                     color: AppColors.sand100,
                     borderRadius: BorderRadius.circular(AppDimens.radius99),
                   ),
                   child: Text(
                     _itemData['category'] as String? ?? 'Temuan',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
+                    style: AppTypography.style(
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: AppColors.green950,
+                      height: 1.2,
                     ),
                   ),
                 ),
@@ -1198,14 +1201,14 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                 const SizedBox(width: 6),
                 Text(
                   _itemData['timeAgo'] as String? ?? '1 hari lalu',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary),
+                  style: AppTypography.style(fontSize: 12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(width: 14),
                 const Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.textPlaceholder),
                 const SizedBox(width: 6),
                 Text(
                   _itemData['date'] as String? ?? '',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary),
+                  style: AppTypography.style(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ],
             ),
@@ -1231,7 +1234,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                         children: [
                           Text(
                             'Barang Telah Diserahkan',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
                               color: AppColors.teal700,
@@ -1240,7 +1243,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                           const SizedBox(height: 3),
                           Text(
                             'Laporan temuan ini telah selesai dan barang telah berhasil kembali kepada pemilik yang sah.',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 12,
                               color: AppColors.green950,
                             ),
@@ -1282,7 +1285,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                       Expanded(
                         child: Text(
                           'Verifikasi Anti-Klaim Palsu',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
                             color: const Color(0xFF0D4F44),
@@ -1297,7 +1300,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                         ),
                         child: Text(
                           'Zero Leakage',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -1309,7 +1312,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Ciri spesifik barang ini sengaja dirahasiakan dari publik. Pemilik wajib membuktikan kepemilikan sah:',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary,
@@ -1325,7 +1328,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                       Expanded(
                         child: RichText(
                           text: TextSpan(
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 11.5,
                               color: AppColors.textPrimary,
                               height: 1.35,
@@ -1383,7 +1386,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                           children: [
                             Text(
                               _itemData['storageLabel'] as String? ?? 'Pos Satpam UNESA',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.textPrimary,
@@ -1391,7 +1394,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                             ),
                             Text(
                               'Pihak Penyimpan: ${_itemData['holderName'] ?? 'Satpam Jaga Kampus'}',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
@@ -1412,7 +1415,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                       Expanded(
                         child: Text(
                           'Jadwal Layanan: ${_itemData['operatingHours'] ?? '24 Jam / Jam Kerja Kampus'}',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
@@ -1429,7 +1432,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                         Expanded(
                           child: Text(
                             'Waktu Penemuan: ${_itemData['timeSession']}',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
@@ -1480,7 +1483,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                           const SizedBox(width: 8),
                           Text(
                             'Tandai Telah Diambil (Selesai)',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -1527,7 +1530,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                           const SizedBox(width: 8),
                           Text(
                             'Buka Kembali Laporan Temuan',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: AppColors.teal600,
@@ -1568,7 +1571,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                         const SizedBox(width: 8),
                         Text(
                           'Edit Laporan',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.teal600,
@@ -1608,7 +1611,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
                         const SizedBox(width: 8),
                         Text(
                           'Hapus Laporan Temuan',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.rust800,
@@ -1637,7 +1640,7 @@ class _FoundDetailScreenState extends State<FoundDetailScreen> {
             const SizedBox(height: 8),
             Text(
               'Foto Tidak Disertakan',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textSecondary,

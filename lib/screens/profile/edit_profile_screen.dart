@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../services/auth_service.dart';
 import '../../services/cloudinary_service.dart';
@@ -134,7 +134,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 const SizedBox(height: 18),
                 Text(
                   'Foto Profil',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFF12312E),
@@ -143,7 +143,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 const SizedBox(height: 6),
                 Text(
                   'Format PNG atau JPG. Ukuran file maksimal 2 MB.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 13,
                     color: const Color(0xFF5B6E6B),
                   ),
@@ -161,7 +161,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   title: Text(
                     'Ambil dari Kamera',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF12312E),
@@ -184,7 +184,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   title: Text(
                     'Pilih dari Galeri',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF12312E),
@@ -208,7 +208,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     title: Text(
                       'Hapus Foto Profil',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFFC8431F),
@@ -366,7 +366,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               title: Text(
                 'Ubah Alamat Email',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF12312E),
@@ -379,7 +379,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   children: [
                     Text(
                       'Untuk melindungi keamanan akunmu di FindIT Campus, harap konfirmasi kata sandi saat ini sebelum mengubah email.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 13,
                         color: const Color(0xFF5B6E6B),
                         height: 1.4,
@@ -388,7 +388,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     const SizedBox(height: 16),
                     Text(
                       'Kata Sandi Saat Ini',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF12312E),
@@ -400,7 +400,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       obscureText: obscure,
                       decoration: InputDecoration(
                         hintText: 'Masukkan kata sandi',
-                        hintStyle: GoogleFonts.plusJakartaSans(fontSize: 13),
+                        hintStyle: AppTypography.style(fontSize: 13),
                         filled: true,
                         fillColor: const Color(0xFFFBF8F3),
                         suffixIcon: IconButton(
@@ -425,7 +425,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     const SizedBox(height: 14),
                     Text(
                       'Alamat Email Baru',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF12312E),
@@ -437,7 +437,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
                         hintText: 'nama@email.com',
-                        hintStyle: GoogleFonts.plusJakartaSans(fontSize: 13),
+                        hintStyle: AppTypography.style(fontSize: 13),
                         filled: true,
                         fillColor: const Color(0xFFFBF8F3),
                         border: OutlineInputBorder(
@@ -455,7 +455,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       const SizedBox(height: 10),
                       Text(
                         dialogError!,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFFC8431F),
@@ -471,7 +471,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   onPressed: dialogLoading ? null : () => Navigator.pop(dlgCtx),
                   child: Text(
                     'Batal',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF5B6E6B),
@@ -554,7 +554,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         )
                       : Text(
                           'Kirim Verifikasi',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                           ),
@@ -681,7 +681,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           const SizedBox(width: 14),
                           Text(
                             'Edit profil',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                               color: const Color(0xFF12312E),
@@ -725,7 +725,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                           errorBuilder: (context, error, stackTrace) => Center(
                                             child: Text(
                                               initial,
-                                              style: GoogleFonts.plusJakartaSans(
+                                              style: AppTypography.style(
                                                 fontSize: 36,
                                                 fontWeight: FontWeight.w800,
                                                 color: const Color(0xFF9B2C12),
@@ -736,7 +736,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       : Center(
                                           child: Text(
                                             initial,
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: AppTypography.style(
                                               fontSize: 36,
                                               fontWeight: FontWeight.w800,
                                               color: const Color(0xFF9B2C12),
@@ -791,7 +791,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       Center(
                         child: Text(
                           _isUploadingPhoto ? 'Mengunggah foto...' : 'Ketuk untuk mengganti foto',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: const Color(0xFF1F7A6D),
@@ -803,7 +803,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // 3. Field: Nama Lengkap
                       Text(
                         'Nama lengkap',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF12312E),
@@ -834,7 +834,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 controller: _nameController,
                                 textCapitalization: TextCapitalization.words,
                                 onChanged: (_) => setState(() {}),
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF12312E),
@@ -857,7 +857,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // 3b. Field: Nama Panggilan (Grup Identitas Rapat)
                       Text(
                         'Nama panggilan',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF12312E),
@@ -890,7 +890,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 inputFormatters: [
                                   LengthLimitingTextInputFormatter(20),
                                 ],
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF12312E),
@@ -913,7 +913,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         padding: const EdgeInsets.only(left: 12),
                         child: Text(
                           'Ditampilkan pada sapaan di halaman Beranda (Halo, ...).',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w400,
                             color: const Color(0xFF5B6E6B),
@@ -925,7 +925,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // 4. Selector Status di Kampus (Diletakkan di atas agar Prodi adaptif secara alami)
                       Text(
                         'Status di kampus',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF12312E),
@@ -946,7 +946,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // 5. Field Adaptif: Program Studi / Departemen / Unit Kerja
                       Text(
                         _prodiLabel,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF12312E),
@@ -975,7 +975,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             Expanded(
                               child: TextField(
                                 controller: _prodiController,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF12312E),
@@ -998,7 +998,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // 6. Field: Nomor WhatsApp
                       Text(
                         'Nomor WhatsApp',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF12312E),
@@ -1021,7 +1021,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             alignment: Alignment.center,
                             child: Text(
                               '+62',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 color: const Color(0xFF12312E),
@@ -1048,7 +1048,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 inputFormatters: [
                                   FilteringTextInputFormatter.digitsOnly,
                                 ],
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF12312E),
@@ -1071,7 +1071,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // 7. Field: Email (Terkunci dengan Tombol Ubah Terproteksi)
                       Text(
                         'Email',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF12312E),
@@ -1100,7 +1100,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             Expanded(
                               child: Text(
                                 email,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w500,
                                   color: const Color(0xFF5B6E6B),
@@ -1124,7 +1124,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 ),
                                 child: Text(
                                   'Ubah',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
@@ -1140,7 +1140,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         padding: const EdgeInsets.only(left: 6),
                         child: Text(
                           'Email digunakan untuk autentikasi dan pemulihan akun.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
                             color: const Color(0xFF5B6E6B),
@@ -1175,7 +1175,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 )
                               : Text(
                                   'Simpan perubahan',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -1190,7 +1190,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           onPressed: () => Navigator.pop(context),
                           child: Text(
                             'Batal',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: const Color(0xFF5B6E6B),
@@ -1242,7 +1242,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         alignment: Alignment.center,
         child: Text(
           role,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 14,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
             color: isSelected ? const Color(0xFFFBF8F3) : const Color(0xFF12312E),

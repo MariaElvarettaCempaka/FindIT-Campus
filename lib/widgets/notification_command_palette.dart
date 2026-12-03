@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../core/app_dimens.dart';
+import '../core/app_typography.dart';
 
 import '../core/app_colors.dart';
 import '../core/smooth_page_route.dart';
@@ -254,30 +255,14 @@ class _NotificationCommandPaletteState
                   maxWidth: 440, // Lebar ideal mobile/tablet
                 ),
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-                decoration: BoxDecoration(
-                  // Apple Translucent Glass Surface
-                  color: Colors.white.withValues(alpha: 0.90),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.95),
-                    width: 1.4,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF12312E).withValues(alpha: 0.20),
-                      blurRadius: 40,
-                      offset: const Offset(0, 18),
-                      spreadRadius: -4,
-                    ),
-                    BoxShadow(
-                      color: const Color(0xFF12312E).withValues(alpha: 0.06),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                decoration: AppDimens.brutalCard(
+                  color: const Color(0xFFFBF8F3),
+                  radius: 24,
+                  borderWidth: 2.0,
+                  shadowOffset: const Offset(4, 5),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(22),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -287,7 +272,7 @@ class _NotificationCommandPaletteState
                       // 2. Filter Pills & Tandai Dibaca Row
                       _buildFilterRow(),
 
-                      const Divider(height: 1, color: Color(0xFFE8EFEA)),
+                      const Divider(height: 1.4, thickness: 1.4, color: Color(0xFF12312E)),
 
                       // 3. Scrollable Notification List
                       Expanded(
@@ -321,9 +306,7 @@ class _NotificationCommandPaletteState
   Widget _buildPaletteSearchHeader() {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.65),
-      ),
+      color: const Color(0xFFFBF8F3),
       child: Row(
         children: [
           // Search Icon
@@ -347,14 +330,14 @@ class _NotificationCommandPaletteState
               controller: _searchController,
               focusNode: _searchFocusNode,
               onChanged: (val) => setState(() => _searchQuery = val),
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
               decoration: InputDecoration(
                 hintText: 'Cari notifikasi...',
-                hintStyle: GoogleFonts.plusJakartaSans(
+                hintStyle: AppTypography.style(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textPlaceholder,
@@ -375,15 +358,26 @@ class _NotificationCommandPaletteState
           // Unread Pill Badge (Jika ada yang belum dibaca)
           if (_unreadCount > 0)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-              margin: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              margin: const EdgeInsets.only(right: 8),
               decoration: BoxDecoration(
                 color: AppColors.coral500,
                 borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFF12312E),
+                  width: 1.4,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0xFF12312E),
+                    offset: Offset(1.5, 2),
+                    blurRadius: 0,
+                  ),
+                ],
               ),
               child: Text(
                 '$_unreadCount Baru',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -416,8 +410,8 @@ class _NotificationCommandPaletteState
     ];
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      color: Colors.white.withValues(alpha: 0.65),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      color: const Color(0xFFFBF8F3),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -429,7 +423,7 @@ class _NotificationCommandPaletteState
               final isPressed = _pressedFilterIndex == idx;
 
               return Padding(
-                padding: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.only(right: 8),
                 child: GestureDetector(
                   onTapDown: (_) => setState(() => _pressedFilterIndex = idx),
                   onTapUp: (_) {
@@ -447,16 +441,29 @@ class _NotificationCommandPaletteState
                     curve: Curves.easeOutCubic,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4.5),
+                          horizontal: 11, vertical: 5),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? const Color(0xFF17695D)
-                            : const Color(0xFF17695D).withValues(alpha: 0.08),
+                            : Colors.white,
                         borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFF12312E),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF12312E),
+                            offset: isSelected
+                                ? const Offset(2, 2.5)
+                                : const Offset(1.5, 2),
+                            blurRadius: 0,
+                          ),
+                        ],
                       ),
                       child: Text(
                         item['label'] as String,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 11.5,
                           fontWeight:
                               isSelected ? FontWeight.w700 : FontWeight.w600,
@@ -494,7 +501,7 @@ class _NotificationCommandPaletteState
                     const SizedBox(width: 3),
                     Text(
                       'Tandai dibaca',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF17695D),
@@ -535,7 +542,7 @@ class _NotificationCommandPaletteState
               padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
               child: Text(
                 sectionName,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,
@@ -566,34 +573,21 @@ class _NotificationCommandPaletteState
                   curve: Curves.easeOutCubic,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 140),
-                    margin: const EdgeInsets.only(bottom: 6),
+                    margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
+                    decoration: AppDimens.brutalCard(
                       color: isPressed
-                          ? const Color(0xFF17695D).withValues(alpha: 0.08)
+                          ? const Color(0xFFEAF5F1)
                           : (isExpanded
-                              ? const Color(0xFF17695D).withValues(alpha: 0.05)
+                              ? const Color(0xFFEAF5F1)
                               : (item.isRead
-                                  ? Colors.white.withValues(alpha: 0.60)
+                                  ? const Color(0xFFF5F1E8)
                                   : Colors.white)),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isExpanded
-                            ? const Color(0xFF17695D).withValues(alpha: 0.35)
-                            : (!item.isRead
-                                ? const Color(0xFF17695D).withValues(alpha: 0.20)
-                                : const Color(0xFF12312E).withValues(alpha: 0.06)),
-                        width: isExpanded ? 1.2 : 1,
-                      ),
-                      boxShadow: [
-                        if (!item.isRead || isExpanded)
-                          BoxShadow(
-                            color:
-                                const Color(0xFF17695D).withValues(alpha: 0.04),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                      ],
+                      radius: 16,
+                      borderWidth: (!item.isRead || isExpanded) ? 1.8 : 1.5,
+                      shadowOffset: (!item.isRead || isExpanded)
+                          ? const Offset(2.5, 3.5)
+                          : const Offset(2, 2.5),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,7 +618,7 @@ class _NotificationCommandPaletteState
                                   Expanded(
                                     child: Text(
                                       item.title,
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: AppTypography.style(
                                         fontSize: 13,
                                         fontWeight: item.isRead
                                             ? FontWeight.w600
@@ -638,7 +632,7 @@ class _NotificationCommandPaletteState
                                   const SizedBox(width: 6),
                                   Text(
                                     item.timeAgo,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w500,
                                       color: AppColors.slate600,
@@ -670,7 +664,7 @@ class _NotificationCommandPaletteState
                               // Sender Name
                               Text(
                                 item.sender,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF17695D),
@@ -681,7 +675,7 @@ class _NotificationCommandPaletteState
                               // Message Snippet / Full Text saat Expanded
                               Text(
                                 item.message,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w500,
                                   color: AppColors.textSecondary,
@@ -715,7 +709,7 @@ class _NotificationCommandPaletteState
                                     Flexible(
                                       child: Text(
                                         '${item.targetItemTitle} • ${item.targetLocation}',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w600,
                                           color: const Color(0xFF17695D),
@@ -739,19 +733,29 @@ class _NotificationCommandPaletteState
                                       onTap: () => _openItemDetail(item),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 5),
+                                            horizontal: 11, vertical: 6),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFF17695D),
                                           borderRadius:
                                               BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: const Color(0xFF12312E),
+                                            width: 1.5,
+                                          ),
+                                          boxShadow: const [
+                                            BoxShadow(
+                                              color: Color(0xFF12312E),
+                                              offset: Offset(2, 2.5),
+                                              blurRadius: 0,
+                                            ),
+                                          ],
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Text(
                                               'Buka Laporan Terkait',
-                                              style: GoogleFonts
-                                                  .plusJakartaSans(
+                                              style: AppTypography.style(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w700,
                                                 color: Colors.white,
@@ -812,7 +816,7 @@ class _NotificationCommandPaletteState
               _notifications.isEmpty
                   ? 'Belum ada notifikasi baru'
                   : 'Tidak ada notifikasi ditemukan',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
@@ -823,7 +827,7 @@ class _NotificationCommandPaletteState
               _notifications.isEmpty
                   ? 'Aktivitas laporanmu dan barang temuan di kampus akan muncul di sini secara real-time.'
                   : 'Coba ganti kata kunci pencarian atau pilih filter kategori lain.',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 11.5,
                 color: AppColors.textSecondary,
               ),
@@ -842,10 +846,10 @@ class _NotificationCommandPaletteState
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.70),
-        border: const Border(
-          top: BorderSide(color: Color(0xFFE8EFEA), width: 1),
+      decoration: const BoxDecoration(
+        color: Color(0xFFF5F1E8),
+        border: Border(
+          top: BorderSide(color: Color(0xFF12312E), width: 1.4),
         ),
       ),
       child: Center(
@@ -860,7 +864,7 @@ class _NotificationCommandPaletteState
             const SizedBox(width: 5),
             Text(
               'Ketuk notifikasi untuk baca detail · Ketuk luar untuk menutup',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: AppColors.slate600,

@@ -3,9 +3,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:findit_campus/main.dart';
 import 'package:findit_campus/core/campus_locations.dart';
 import 'package:findit_campus/models/report_item_model.dart';
+import 'package:findit_campus/screens/search/search_screen.dart';
 import 'package:findit_campus/services/auth_service.dart';
 import 'package:findit_campus/services/cloudinary_service.dart';
 import 'package:findit_campus/services/notification_service.dart';
+import 'package:findit_campus/widgets/location_command_palette.dart';
 
 void main() {
   testWidgets('FindIT Campus smoke test', (WidgetTester tester) async {
@@ -344,6 +346,41 @@ void main() {
       expect(notifs.last.id, 'my_reminder_rep_u1');
       expect(notifs.last.isRead, isFalse);
       expect(notifs.last.timeSection, 'PEKAN LALU');
+    });
+  });
+
+  group('SearchScreen mergeRecentSearchQuery', () {
+    test('menempatkan query terbaru di depan, dedup case-insensitive, dan batasi 8 item', () {
+      final initial = ['KTM', 'Kunci', 'Dompet', 'Charger', 'Payung', 'Jaket', 'Botol', 'Helm'];
+      final updated = mergeRecentSearchQuery(initial, '  kunci  ');
+      expect(updated.first, 'kunci');
+      expect(updated.length, 8);
+      expect(updated.where((e) => e.toLowerCase() == 'kunci').length, 1);
+
+      final added = mergeRecentSearchQuery(initial, 'Kacamata');
+      expect(added.first, 'Kacamata');
+      expect(added.length, 8);
+      expect(added.contains('Helm'), isFalse);
+
+      expect(mergeRecentSearchQuery(initial, '   '), initial);
+    });
+  });
+
+  group('LocationCommandPalette shouldCountReportForLocation', () {
+    test('memfilter hitungan sesuai konteks Beranda (hilang) dan Ditemukan (temuan)', () {
+      final lostActive = {'status': 'Dalam Proses', 'isLost': true};
+      final foundActive = {'status': 'Dalam Proses', 'isLost': false};
+      final lostResolved = {'status': 'Selesai', 'isLost': true};
+
+      expect(shouldCountReportForLocation(lostActive, filterIsLost: true), isTrue);
+      expect(shouldCountReportForLocation(foundActive, filterIsLost: true), isFalse);
+
+      expect(shouldCountReportForLocation(lostActive, filterIsLost: false), isFalse);
+      expect(shouldCountReportForLocation(foundActive, filterIsLost: false), isTrue);
+
+      expect(shouldCountReportForLocation(lostActive, filterIsLost: null), isTrue);
+      expect(shouldCountReportForLocation(foundActive, filterIsLost: null), isTrue);
+      expect(shouldCountReportForLocation(lostResolved, filterIsLost: null), isFalse);
     });
   });
 }

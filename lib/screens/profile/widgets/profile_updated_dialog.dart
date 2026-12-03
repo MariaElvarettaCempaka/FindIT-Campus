@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../core/app_typography.dart';
 
 /// Popup Konfirmasi Perubahan Profil
 /// Dibuat mengikuti gaya desain dialog popup logout (Figma Node 181:2320):
@@ -68,7 +68,7 @@ class _ProfileUpdatedDialogState extends State<_ProfileUpdatedDialog> {
             Text(
               'Profil Berhasil Diperbarui',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF12312E),
@@ -81,7 +81,7 @@ class _ProfileUpdatedDialogState extends State<_ProfileUpdatedDialog> {
             Text(
               'Perubahan nama, nomor WhatsApp, dan status kampus kamu telah tersimpan dengan aman.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
                 color: const Color(0xFF5B6E6B),
@@ -120,7 +120,7 @@ class _ProfileUpdatedDialogState extends State<_ProfileUpdatedDialog> {
                   child: Center(
                     child: Text(
                       'Oke, Mengerti',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,

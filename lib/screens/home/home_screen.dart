@@ -1,7 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_dimens.dart';
 import '../../core/campus_locations.dart';
 import '../../core/smooth_page_route.dart';
 import '../../widgets/floating_bottom_nav.dart';
@@ -43,6 +44,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  final PageController _myReportsPageController = PageController();
+  int _myReportsPageIndex = 0;
 
   // State untuk micro-interactions
   bool _isBellPressed = false;
@@ -108,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .removeListener(_onGlobalLocationChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _myReportsPageController.dispose();
     super.dispose();
   }
 
@@ -147,11 +151,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _navigateToSearch([String? query]) async {
+  Future<void> _navigateToSearch([String? query, bool isTabSwitch = false]) async {
     final result = await Navigator.push<int>(
       context,
       SmoothPageRoute(
         child: SearchScreen(initialQuery: query),
+        isTabSwitch: isTabSwitch,
       ),
     );
     // Saat kembali ke halaman HomeScreen, selalu sinkronkan tab aktif kembali ke Home (0)
@@ -191,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF8F3), // AppColors.bgCanvas
+      backgroundColor: const Color(0xFFF5F1E8), // Warm Alabaster 60% dominan agar kartu putih kontras
       body: Stack(
         fit: StackFit.expand, // Memastikan Stack selalu memenuhi seluruh layar (navbar tetap fixed di bawah)
         children: [
@@ -247,11 +252,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (index == 0) {
                   setState(() => _currentNavIndex = 0);
                 } else if (index == 1) {
-                  _navigateToSearch();
+                  _navigateToSearch(null, true);
                 } else if (index == 2) {
                   Navigator.push(
                     context,
-                    SmoothPageRoute(child: const FoundScreen()),
+                    SmoothPageRoute(
+                      child: const FoundScreen(),
+                      isTabSwitch: true,
+                    ),
                   ).then((_) {
                     if (mounted) {
                       setState(() => _currentNavIndex = 0);
@@ -260,7 +268,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 } else if (index == 3) {
                   Navigator.push(
                     context,
-                    SmoothPageRoute(child: const ProfileScreen()),
+                    SmoothPageRoute(
+                      child: const ProfileScreen(),
+                      isTabSwitch: true,
+                    ),
                   ).then((_) {
                     if (mounted) {
                       setState(() => _currentNavIndex = 0);
@@ -299,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     'Halo,',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: const Color(0xFF12312E),
@@ -309,7 +320,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     nameToShow,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 27,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.9,
@@ -327,6 +338,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       final selected = await showLocationCommandPalette(
                         context,
                         currentLocation: _currentLocation,
+                        filterIsLost: true,
                       );
                       if (selected != null && mounted) {
                         setState(() {
@@ -367,7 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     _currentLocation,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                       color: isGpsLive
@@ -425,18 +437,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.white,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: const Color(0xFFDEE8E2).withValues(alpha: 0.6),
-                          width: 1,
+                          color: const Color(0xFF12312E),
+                          width: 1.8,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF12302E).withValues(
-                              alpha: _isBellPressed ? 0.03 : 0.08,
-                            ),
+                            color: const Color(0xFF12312E),
                             offset: _isBellPressed
-                                ? const Offset(0, 2)
-                                : const Offset(0, 4),
-                            blurRadius: _isBellPressed ? 4 : 12,
+                                ? const Offset(1, 1)
+                                : const Offset(2, 3),
+                            blurRadius: 0,
                           ),
                         ],
                       ),
@@ -486,21 +496,11 @@ class _HomeScreenState extends State<HomeScreen> {
       behavior: HitTestBehavior.opaque,
       child: Container(
         height: 48,
-        decoration: BoxDecoration(
+        decoration: AppDimens.brutalCard(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(
-            color: const Color(0xFFDEE8E2),
-            width: 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF12312E).withValues(alpha: 0.04),
-              offset: const Offset(0, 3),
-              blurRadius: 8,
-              spreadRadius: 0,
-            ),
-          ],
+          radius: 99,
+          borderWidth: 1.8,
+          shadowOffset: const Offset(2, 3),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 18),
         child: Row(
@@ -515,7 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: Text(
                 'Cari nama barang...',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   color: const Color(0xFF5E6E6A),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -536,6 +536,7 @@ class _HomeScreenState extends State<HomeScreen> {
       behavior: const ScrollBehavior().copyWith(scrollbars: false),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(0, 2, 6, 6),
         physics: const BouncingScrollPhysics(),
         child: Row(
           children: List.generate(_categories.length, (index) {
@@ -543,7 +544,9 @@ class _HomeScreenState extends State<HomeScreen> {
           final isPressed = _pressedCategoryIndex == index;
 
           return Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(
+              right: index == _categories.length - 1 ? 0 : 10,
+            ),
             child: GestureDetector(
               onTapDown: (_) => setState(() => _pressedCategoryIndex = index),
               onTapUp: (_) {
@@ -562,21 +565,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFF12312E) : Colors.white,
+                    color: isSelected ? const Color(0xFF17695D) : Colors.white,
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFF12312E)
-                          : const Color(0xFFDEE8E2),
-                      width: 1,
+                      color: const Color(0xFF12312E),
+                      width: 1.6,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: isSelected
-                            ? const Color(0xFF12312E).withValues(alpha: 0.22)
-                            : const Color(0xFF12312E).withValues(alpha: 0.04),
-                        offset: isSelected ? const Offset(0, 4) : const Offset(0, 2),
-                        blurRadius: isSelected ? 10 : 6,
+                        color: const Color(0xFF12312E),
+                        offset: isSelected
+                            ? const Offset(2, 2.5)
+                            : const Offset(1.5, 2),
+                        blurRadius: 0,
                         spreadRadius: 0,
                       ),
                     ],
@@ -584,7 +585,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 180),
                     curve: Curves.easeOutCubic,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 12,
                       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                       color: isSelected ? Colors.white : const Color(0xFF12312E),
@@ -639,7 +640,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ? 'Belum ada laporan di $_activeLocationLabel'
                       : 'Belum ada laporan terbaru'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF12312E),
@@ -657,7 +658,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? 'Tidak ada barang hilang aktif di area ini. Coba tampilkan semua area $_selectedCampus.'
                         : 'Jadilah yang pertama melaporkan barang hilang atau ditemukan di kampus!'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: const Color(0xFF5E6E6A),
@@ -676,7 +677,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: const Icon(Icons.public_rounded, size: 16, color: Color(0xFF17695D)),
                 label: Text(
                   'Lihat Semua di $_selectedCampus',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF17695D),
@@ -694,16 +695,11 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Container(
                 height: 48,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                decoration: BoxDecoration(
+                decoration: AppDimens.brutalCard(
                   color: const Color(0xFF17695D),
-                  borderRadius: BorderRadius.circular(99),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF17695D).withValues(alpha: 0.35),
-                      offset: const Offset(0, 4),
-                      blurRadius: 14,
-                    ),
-                  ],
+                  radius: 99,
+                  borderWidth: 1.8,
+                  shadowOffset: const Offset(3, 4),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -716,7 +712,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(width: 6),
                     Text(
                       'Buat Laporan',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -817,7 +813,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             'Belum dapat memuat daftar laporan',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF12312E),
@@ -827,7 +823,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             'Pastikan koneksi internet lancar atau coba masuk dengan akunmu.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 12.5,
               color: const Color(0xFF5E6E6A),
             ),
@@ -883,40 +879,51 @@ class _HomeScreenState extends State<HomeScreen> {
         final activeCount = lostActive + foundActive;
 
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFEAF5F1),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: const Color(0xFFD0E6DE),
-              width: 1,
+            gradient: const LinearGradient(
+              colors: [Color(0xFF17695D), Color(0xFF124D44)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: const Color(0xFF12312E),
+              width: 2.0,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0xFF12312E),
+                offset: Offset(3, 4),
+                blurRadius: 0,
+              ),
+            ],
           ),
           child: Row(
             children: [
               Container(
-                width: 28,
-                height: 28,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF17695D).withValues(alpha: 0.12),
+                  color: Colors.white.withValues(alpha: 0.16),
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
                   child: Icon(
                     Icons.volunteer_activism_rounded,
-                    size: 15,
-                    color: Color(0xFF17695D),
+                    size: 16,
+                    color: Colors.white,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Expanded(
                 child: RichText(
                   text: TextSpan(
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 12,
-                      color: const Color(0xFF12312E),
-                      height: 1.3,
+                      color: Colors.white,
+                      height: 1.35,
                     ),
                     children: [
                       TextSpan(
@@ -930,7 +937,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       TextSpan(
                         text: '  •  ',
                         style: TextStyle(
-                          color: const Color(0xFF17695D).withValues(alpha: 0.4),
+                          color: Colors.white.withValues(alpha: 0.55),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -940,9 +947,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             : (activeCount > 0
                                 ? '$lostActive hilang · $foundActive temuan${resolvedCount > 0 ? ' · $resolvedCount kembali' : ''}'
                                 : 'Belum ada laporan aktif di $_activeLocationLabel'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF17695D),
+                          color: const Color(0xFFCFEFE3),
                         ),
                       ),
                     ],
@@ -978,10 +985,12 @@ class _HomeScreenState extends State<HomeScreen> {
         final bucketReports = hasBothTypes
             ? (effectiveIsLost ? lostReports : foundReports)
             : userReports;
-        final activeInBucket = bucketReports.where((r) => !r.isCompleted);
-        final myReport =
-            activeInBucket.isNotEmpty ? activeInBucket.first : bucketReports.first;
+        final activeInBucket = bucketReports.where((r) => !r.isCompleted).toList();
+        final carouselItems =
+            activeInBucket.isNotEmpty ? activeInBucket : [bucketReports.first];
         final activeCount = userReports.where((r) => !r.isCompleted).length;
+        final safePageIndex =
+            _myReportsPageIndex.clamp(0, carouselItems.length - 1);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -996,7 +1005,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Text(
                         'Laporan Kamu',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.3,
@@ -1012,7 +1021,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             setState(() {
                               _isMyReportSwapPressed = false;
                               _selectedMyReportIsLost = !effectiveIsLost;
+                              _myReportsPageIndex = 0;
                             });
+                            if (_myReportsPageController.hasClients) {
+                              _myReportsPageController.jumpToPage(0);
+                            }
                           },
                           onTapCancel: () =>
                               setState(() => _isMyReportSwapPressed = false),
@@ -1033,13 +1046,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                     : const Color(0xFFE6F4F0),
                                 borderRadius: BorderRadius.circular(99),
                                 border: Border.all(
-                                  color: effectiveIsLost
-                                      ? const Color(0xFFE05D44)
-                                          .withValues(alpha: 0.28)
-                                      : const Color(0xFF17695D)
-                                          .withValues(alpha: 0.24),
-                                  width: 1,
+                                  color: const Color(0xFF12312E),
+                                  width: 1.5,
                                 ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0xFF12312E),
+                                    offset: Offset(1.5, 2),
+                                    blurRadius: 0,
+                                  ),
+                                ],
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -1059,7 +1075,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const SizedBox(width: 4),
                                   Text(
                                     effectiveIsLost ? 'Hilang' : 'Temuan',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       color: effectiveIsLost
@@ -1080,12 +1096,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF17695D).withValues(alpha: 0.08),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(
-                      color: const Color(0xFF17695D).withValues(alpha: 0.2),
-                      width: 1,
+                      color: const Color(0xFF12312E),
+                      width: 1.5,
                     ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFF12312E),
+                        offset: Offset(1.5, 2),
+                        blurRadius: 0,
+                      ),
+                    ],
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1101,7 +1124,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 5),
                       Text(
                         '$activeCount Aktif',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF17695D),
@@ -1114,48 +1137,93 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Apple Compact Split Hero Card (~170px)
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              child: GestureDetector(
-                key: ValueKey('${myReport.id}_$effectiveIsLost'),
-              onTapDown: (_) => setState(() => _isMyReportPressed = true),
-              onTapUp: (_) {
-                setState(() => _isMyReportPressed = false);
-                _navigateToDetailFromModel(myReport);
-              },
-              onTapCancel: () => setState(() => _isMyReportPressed = false),
-              child: AnimatedScale(
-                scale: _isMyReportPressed ? 0.985 : 1.0,
-                duration: const Duration(milliseconds: 120),
-                curve: Curves.easeOutCubic,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOutCubic,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: _isMyReportPressed
-                          ? const Color(0xFF17695D).withValues(alpha: 0.3)
-                          : const Color(0xFFDEE8E2).withValues(alpha: 0.75),
-                      width: 1,
+            // Swipeable Hero Cards (PageView horizontal untuk melihat semua laporan aktif)
+            SizedBox(
+              height: 174,
+              child: PageView.builder(
+                controller: _myReportsPageController,
+                physics: const BouncingScrollPhysics(),
+                itemCount: carouselItems.length,
+                onPageChanged: (index) {
+                  setState(() => _myReportsPageIndex = index);
+                },
+                itemBuilder: (context, index) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 2, 4, 6),
+                    child: _buildMyReportCard(
+                      carouselItems[index],
+                      effectiveIsLost: effectiveIsLost,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF12312E).withValues(
-                          alpha: _isMyReportPressed ? 0.03 : 0.07,
-                        ),
-                        offset: _isMyReportPressed
-                            ? const Offset(0, 2)
-                            : const Offset(0, 5),
-                        blurRadius: _isMyReportPressed ? 6 : 16,
-                        spreadRadius: 0,
+                  );
+                },
+              ),
+            ),
+            if (carouselItems.length > 1) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ...List.generate(carouselItems.length, (idx) {
+                    final isCurrent = idx == safePageIndex;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: isCurrent ? 18 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: isCurrent
+                            ? const Color(0xFF17695D)
+                            : const Color(0xFF12312E).withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(99),
                       ),
-                    ],
+                    );
+                  }),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${safePageIndex + 1}/${carouselItems.length}',
+                    style: AppTypography.style(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF5E6E6A),
+                    ),
                   ),
+                ],
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildMyReportCard(
+    ReportItemModel myReport, {
+    required bool effectiveIsLost,
+  }) {
+    return GestureDetector(
+      key: ValueKey('${myReport.id}_$effectiveIsLost'),
+      onTapDown: (_) => setState(() => _isMyReportPressed = true),
+      onTapUp: (_) {
+        setState(() => _isMyReportPressed = false);
+        _navigateToDetailFromModel(myReport);
+      },
+      onTapCancel: () => setState(() => _isMyReportPressed = false),
+      child: AnimatedScale(
+        scale: _isMyReportPressed ? 0.985 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOutCubic,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          decoration: AppDimens.brutalCard(
+            color: Colors.white,
+            radius: 22,
+            borderWidth: 2.0,
+            shadowOffset: _isMyReportPressed
+                ? const Offset(1, 2)
+                : const Offset(3, 4),
+          ),
                   child: Column(
                     children: [
                       // Upper Split Section
@@ -1233,7 +1301,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       const SizedBox(width: 4),
                                       Text(
                                         myReport.timeAgo,
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                           color: const Color(0xFF17695D),
@@ -1248,7 +1316,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     myReport.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                       color: const Color(0xFF12312E),
@@ -1271,7 +1339,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           myReport.location,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w500,
                                             color: const Color(0xFF4F625E),
@@ -1293,7 +1361,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       const SizedBox(width: 3),
                                       Text(
                                         '${myReport.viewsCount}x dilihat',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w500,
                                           color: const Color(0xFF7D8E89),
@@ -1301,14 +1369,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                       Text(
                                         '  •  ',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 11,
                                           color: const Color(0xFF7D8E89),
                                         ),
                                       ),
                                       Text(
                                         '${myReport.responsesCount} respon',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                           color: const Color(0xFF17695D),
@@ -1347,7 +1415,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(width: 4),
                                 Text(
                                   'Terlihat oleh civitas kampus',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
                                     color: const Color(0xFF5E6E6A),
@@ -1374,7 +1442,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   children: [
                                     Text(
                                       'Kelola laporan',
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: AppTypography.style(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                         color: const Color(0xFF17695D),
@@ -1403,12 +1471,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-            ),
-            ),
-          ],
-        );
-      },
-    );
+            );
   }
 
   // ===========================================================================
@@ -1424,7 +1487,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Text(
               'Terbaru di kampus',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.3,
@@ -1454,13 +1517,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF17695D).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFF17695D).withValues(alpha: 0.15),
-                      width: 1,
-                    ),
+                  decoration: AppDimens.brutalCard(
+                    color: Colors.white,
+                    radius: 12,
+                    borderWidth: 1.6,
+                    shadowOffset: const Offset(2, 2),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1478,7 +1539,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 5),
                       Text(
                         _isSortLatest ? 'Terbaru' : 'Terlama',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF17695D),
@@ -1515,7 +1576,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
             final reports = snapshot.data ?? [];
             final feedItems = reports.where((item) {
-              if (item.isOwner) return false;
               return matchesSelectedLocation(
                 _currentLocation,
                 campus: item.campus,

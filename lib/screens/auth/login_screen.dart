@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import '../../services/auth_service.dart';
 import '../home/home_screen.dart';
 import 'forgot_password_screen.dart';
@@ -128,7 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(width: 8),
                             RichText(
                               text: TextSpan(
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.3,
@@ -152,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         // 2. Judul Halaman
                         Text(
                           'Masuk ke akunmu',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
@@ -165,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         // 3. Subjudul
                         Text(
                           'Masuk untuk membuat laporan dan menghubungi pelapor lewat WhatsApp.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
                             height: 1.45,
@@ -198,7 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Expanded(
                                   child: Text(
                                     _errorMessage!,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: const Color(0xFFC8431F),
@@ -214,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         // 5. Field Email
                         Text(
                           'Email',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -248,14 +248,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: TextField(
                                   controller: _emailController,
                                   keyboardType: TextInputType.emailAddress,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'nama@email.com',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -282,7 +282,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         // 6. Field Password
                         Text(
                           'Password',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -316,14 +316,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: TextField(
                                   controller: _passwordController,
                                   obscureText: _obscurePassword,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'Masukkan password',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -381,7 +381,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 4),
                               child: Text(
                                 'Lupa password?',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                   color: const Color(0xFF1F7A6B),
@@ -418,7 +418,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   )
                                 : Text(
                                     'Masuk',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -440,7 +440,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 14),
                               child: Text(
                                 'atau',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF5B6E6B),
@@ -475,7 +475,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             child: Text(
                               'Lihat laporan sebagai tamu',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 color: const Color(0xFF12312E),
@@ -489,7 +489,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Text(
                           'Tamu bisa melihat laporan, tetapi nomor WhatsApp pelapor disembunyikan.',
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w400,
                             height: 1.45,
@@ -507,7 +507,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             Text(
                               'Belum punya akun? ',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w400,
                                 color: const Color(0xFF5B6E6B),
@@ -527,7 +527,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 padding: const EdgeInsets.symmetric(vertical: 4),
                                 child: Text(
                                   'Daftar',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
                                     color: const Color(0xFF1F7A6B), // Teal

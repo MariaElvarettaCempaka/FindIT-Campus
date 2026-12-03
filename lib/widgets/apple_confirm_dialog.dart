@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../core/app_typography.dart';
 
 import '../core/app_colors.dart';
 import '../core/smooth_page_route.dart';
@@ -132,7 +132,7 @@ Future<bool?> showAppleConfirmDialog({
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: isDestructive ? const Color(0xFFDC2626) : AppColors.green950,
@@ -145,7 +145,7 @@ Future<bool?> showAppleConfirmDialog({
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 13.5,
                         height: 1.45,
                         color: AppColors.slate600,
@@ -231,7 +231,7 @@ class _AppleDialogActionsRowState extends State<_AppleDialogActionsRow> {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     'Batal',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: AppColors.slate700,
@@ -276,7 +276,7 @@ class _AppleDialogActionsRowState extends State<_AppleDialogActionsRow> {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     widget.confirmText,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,

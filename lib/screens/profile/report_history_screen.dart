@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/app_dimens.dart';
@@ -105,7 +105,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
             ),
             title: Text(
               'Riwayat Laporan',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: AppColors.green950,
@@ -119,11 +119,11 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
               unselectedLabelColor: AppColors.slate600,
               indicatorColor: AppColors.teal600,
               indicatorWeight: 3,
-              labelStyle: GoogleFonts.plusJakartaSans(
+              labelStyle: AppTypography.style(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
               ),
-              unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+              unselectedLabelStyle: AppTypography.style(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
               ),
@@ -174,7 +174,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
               Text(
                 'Belum Dapat Memuat Riwayat',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   color: AppColors.green950,
@@ -184,7 +184,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
               Text(
                 'Periksa koneksi internetmu lalu buka kembali halaman ini.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 12.5,
                   color: AppColors.slate700,
                 ),
@@ -385,7 +385,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
                               report.category,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.slate700,
@@ -400,7 +400,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
                       report.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
@@ -423,7 +423,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
                             locationLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
                               color: AppColors.textSecondary,
@@ -455,7 +455,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
               const SizedBox(width: 5),
               Text(
                 report.date,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textSecondary,
@@ -559,7 +559,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
           const SizedBox(width: 4),
           Text(
             status,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: isCompleted ? completedColor : pendingColor,
@@ -600,7 +600,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
             Text(
               title,
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
                 color: AppColors.green950,
@@ -610,7 +610,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen>
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 13,
                 color: AppColors.slate700,
                 height: 1.45,

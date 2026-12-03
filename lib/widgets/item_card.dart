@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../core/app_typography.dart';
 import '../core/app_colors.dart';
+import '../core/app_dimens.dart';
 import 'status_chip.dart';
 
 /// Kartu item laporan feed "Terbaru di kampus" versi Modern Rich Card (/apple-design).
@@ -50,27 +51,11 @@ class _ItemCardState extends State<ItemCard> {
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
         margin: const EdgeInsets.only(bottom: 14),
-        decoration: BoxDecoration(
+        decoration: AppDimens.brutalCard(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: _isPressed
-                ? (isLost
-                    ? AppColors.coral500.withValues(alpha: 0.3)
-                    : const Color(0xFF17695D).withValues(alpha: 0.3))
-                : const Color(0xFFDEE8E2).withValues(alpha: 0.75),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF12312E).withValues(
-                alpha: _isPressed ? 0.03 : 0.06,
-              ),
-              offset: _isPressed ? const Offset(0, 2) : const Offset(0, 4),
-              blurRadius: _isPressed ? 6 : 14,
-              spreadRadius: 0,
-            ),
-          ],
+          radius: 20,
+          borderWidth: 1.9,
+          shadowOffset: _isPressed ? const Offset(1, 2) : const Offset(3, 4),
         ),
         child: Material(
           color: Colors.transparent,
@@ -143,7 +128,7 @@ class _ItemCardState extends State<ItemCard> {
                               widget.timeAgo,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                                 color: const Color(0xFF7D8E89),
@@ -158,7 +143,7 @@ class _ItemCardState extends State<ItemCard> {
                           widget.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -181,7 +166,7 @@ class _ItemCardState extends State<ItemCard> {
                                 widget.location,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
                                   color: const Color(0xFF4F625E),
@@ -199,7 +184,7 @@ class _ItemCardState extends State<ItemCard> {
                             widget.snippet!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 11,
                               fontWeight: FontWeight.normal,
                               color: const Color(0xFF5E6E6A),

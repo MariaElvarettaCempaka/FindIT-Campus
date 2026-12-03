@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 import 'app_dimens.dart';
+import 'app_typography.dart';
 
 /// Konfigurasi tema global Flutter (Light & Dark Theme)
-/// Mengimplementasikan sistem tipografi Plus Jakarta Sans dan spesifikasi komponen FindIT Campus.
+/// Mengimplementasikan sistem tipografi SF Pro / Inter hierarchy dan spesifikasi FindIT Campus.
 class AppTheme {
   AppTheme._();
 
@@ -12,7 +12,7 @@ class AppTheme {
   // 1. LIGHT THEME (TEMA TERANG UTAMA)
   // ===========================================================================
   static ThemeData get lightTheme {
-    final baseTextTheme = GoogleFonts.plusJakartaSansTextTheme();
+    final baseTextTheme = AppTypography.baseTextTheme();
 
     return ThemeData(
       useMaterial3: true,
@@ -31,53 +31,72 @@ class AppTheme {
         onSurface: AppColors.textPrimary,
       ),
 
-      // Tipografi Plus Jakarta Sans
+      // Hirarki Tipografi SF Pro Display (Heading) & SF Pro Text (Body)
       textTheme: baseTextTheme.copyWith(
         displayLarge: baseTextTheme.displayLarge?.copyWith(
-          fontSize: 26,
+          fontSize: 27,
           fontWeight: FontWeight.w800,
+          letterSpacing: -0.8,
           color: AppColors.textPrimary,
-          height: 1.2,
+          height: 1.18,
+          fontFamilyFallback: AppTypography.sfProFallbacks,
         ),
         headlineLarge: baseTextTheme.headlineLarge?.copyWith(
           fontSize: 24,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.65,
           color: AppColors.textPrimary,
+          height: 1.2,
+          fontFamilyFallback: AppTypography.sfProFallbacks,
         ),
         headlineMedium: baseTextTheme.headlineMedium?.copyWith(
           fontSize: 20,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.45,
           color: AppColors.textPrimary,
+          fontFamilyFallback: AppTypography.sfProFallbacks,
         ),
         titleLarge: baseTextTheme.titleLarge?.copyWith(
           fontSize: 17,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
           color: AppColors.textPrimary,
+          fontFamilyFallback: AppTypography.sfProFallbacks,
         ),
         titleMedium: baseTextTheme.titleMedium?.copyWith(
           fontSize: 15,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
           color: AppColors.textPrimary,
+          fontFamilyFallback: AppTypography.sfProFallbacks,
         ),
         bodyLarge: baseTextTheme.bodyLarge?.copyWith(
           fontSize: 14,
           fontWeight: FontWeight.w400,
+          letterSpacing: -0.12,
           color: AppColors.textPrimary,
+          fontFamilyFallback: AppTypography.sfProFallbacks,
         ),
         bodyMedium: baseTextTheme.bodyMedium?.copyWith(
           fontSize: 13,
           fontWeight: FontWeight.w400,
+          letterSpacing: -0.1,
           color: AppColors.textSecondary,
+          fontFamilyFallback: AppTypography.sfProFallbacks,
         ),
         bodySmall: baseTextTheme.bodySmall?.copyWith(
           fontSize: 11,
-          fontWeight: FontWeight.w400,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.0,
           color: AppColors.textSecondary,
+          fontFamilyFallback: AppTypography.sfProFallbacks,
         ),
         labelLarge: baseTextTheme.labelLarge?.copyWith(
           fontSize: 15,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
           color: AppColors.actionOnPrimary,
+          fontFamilyFallback: AppTypography.sfProFallbacks,
         ),
       ),
 
@@ -88,7 +107,7 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         iconTheme: const IconThemeData(color: AppColors.textPrimary),
-        titleTextStyle: GoogleFonts.plusJakartaSans(
+        titleTextStyle: AppTypography.style(
           color: AppColors.textPrimary,
           fontSize: 20,
           fontWeight: FontWeight.w700,
@@ -105,7 +124,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimens.radius18),
           ),
-          textStyle: GoogleFonts.plusJakartaSans(
+          textStyle: AppTypography.style(
             fontSize: 15,
             fontWeight: FontWeight.w700,
           ),
@@ -122,7 +141,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimens.radius18),
           ),
-          textStyle: GoogleFonts.plusJakartaSans(
+          textStyle: AppTypography.style(
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),
@@ -134,7 +153,7 @@ class AppTheme {
         filled: true,
         fillColor: AppColors.bgSurface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        hintStyle: GoogleFonts.plusJakartaSans(
+        hintStyle: AppTypography.style(
           fontSize: 14,
           fontWeight: FontWeight.w400,
           color: AppColors.textPlaceholder,
@@ -199,7 +218,7 @@ class AppTheme {
   // 2. DARK THEME (USULAN TEMA GELAP DARI DOKUMEN FIGMA)
   // ===========================================================================
   static ThemeData get darkTheme {
-    final baseTextTheme = GoogleFonts.plusJakartaSansTextTheme();
+    final baseTextTheme = AppTypography.baseTextTheme();
 
     return ThemeData(
       useMaterial3: true,
@@ -257,7 +276,7 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         iconTheme: const IconThemeData(color: AppColors.darkTextPrimary),
-        titleTextStyle: GoogleFonts.plusJakartaSans(
+        titleTextStyle: AppTypography.style(
           color: AppColors.darkTextPrimary,
           fontSize: 20,
           fontWeight: FontWeight.w700,
@@ -273,7 +292,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimens.radius18),
           ),
-          textStyle: GoogleFonts.plusJakartaSans(
+          textStyle: AppTypography.style(
             fontSize: 15,
             fontWeight: FontWeight.w700,
           ),
@@ -284,7 +303,7 @@ class AppTheme {
         filled: true,
         fillColor: AppColors.darkBgSurface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        hintStyle: GoogleFonts.plusJakartaSans(
+        hintStyle: AppTypography.style(
           fontSize: 14,
           fontWeight: FontWeight.w400,
           color: AppColors.darkTextPlaceholder,
