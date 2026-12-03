@@ -1,37 +1,49 @@
 # FindIT Campus
 
-Platform *Lost and Found* berbasis mobile untuk civitas akademika Universitas Negeri Surabaya. Mahasiswa, dosen, dan staf dapat melaporkan serta mencari barang hilang atau ditemukan di lingkungan kampus.
+Platform *Lost and Found* berbasis mobile untuk civitas akademika Universitas Negeri Surabaya (UNESA). Mahasiswa, dosen, dan staf dapat melaporkan serta mencari barang hilang atau ditemukan di lingkungan kampus secara cepat, terstruktur, dan real-time.
 
 > Proyek mata kuliah Pemrograman Aplikasi Bergerak, Program Studi Sistem Informasi, Fakultas Teknik, UNESA (2026).
 
+---
+
+## Unduh Aplikasi (Android APK)
+
+- **Direct Download APK (v1.0.0):** [Unduh FindIT Campus (`app-release.apk`)](https://github.com/MariaElvarettaCempaka/FindIT-Campus/releases/latest/download/app-release.apk)
+- **Halaman Rilis:** [GitHub Releases](https://github.com/MariaElvarettaCempaka/FindIT-Campus/releases/latest)
+
+> Catatan: Pastikan *Install from Unknown Sources* diaktifkan di perangkat Android (minimal Android 10).
+
+---
+
 ## Latar Belakang
 
-Informasi barang hilang di kampus biasanya disebar lewat grup obrolan seperti WhatsApp. Pesannya cepat tertimbun dan sulit dilacak. FindIt Campus mengumpulkan semua laporan di satu tempat dalam bentuk terstruktur: foto bukti, deskripsi, kategori, lokasi, dan tanggal kejadian.
+Informasi barang hilang di kampus biasanya disebar lewat grup obrolan seperti WhatsApp sehingga pesan cepat tertimbun dan sulit dilacak. FindIT Campus mengumpulkan semua laporan di satu tempat dalam bentuk terstruktur: multi-foto bukti, deskripsi, kategori, titik lokasi kampus/GPS, dan tanggal kejadian.
 
 ## Fitur
 
-- [x] F01 Registrasi akun
-- [x] F02 Login
-- [x] F03 Posting barang hilang
-- [x] F04 Posting barang ditemukan
-- [x] F05 Daftar barang hilang
-- [x] F06 Daftar barang ditemukan
-- [x] F07 Pencarian dan filter kategori
-- [x] F08 Detail barang
-- [x] F09 Hubungi pembuat laporan via WhatsApp
-- [x] F10 Riwayat laporan
-- [x] F11 Edit dan hapus laporan
-- [x] F12 Ubah status laporan (Sudah Ditemukan / Sudah Dikembalikan)
+- [x] F01 Registrasi akun & onboarding
+- [x] F02 Login, lupa kata sandi, & mode tamu (Guest Mode)
+- [x] F03 Posting barang hilang & ditemukan (multi-foto hingga 5 foto, maks. 5 MB/foto, PNG/JPG/JPEG)
+- [x] F04 Daftar barang hilang (`Beranda`) dengan carousel `Laporan Kamu` yang dapat digeser
+- [x] F05 Daftar barang ditemukan (`Ditemukan`) dengan filter titik simpan (Pos Satpam / Penemu / Layanan Kampus)
+- [x] F06 Pencarian live Firestore & riwayat pencarian tersimpan di akun pengguna (`users/{uid}`)
+- [x] F07 Filter lokasi kampus kontekstual & deteksi GPS real-time (Ketintang, Lidah Wetan, & area sekitar)
+- [x] F08 Detail barang dengan galeri foto swipe, zoom, & tombol hubungi pelapor via WhatsApp
+- [x] F09 Notifikasi real-time (Command Palette) & pengingat laporan aktif
+- [x] F10 Riwayat laporan, edit/hapus laporan, & ubah status (Selesai / Sudah Dikembalikan)
+- [x] F11 Profil pengguna, ubah kata sandi, & ketentuan layanan kampus
 
 ## Teknologi
 
 | Bagian | Teknologi |
 |---|---|
 | Aplikasi mobile | Flutter (Dart), Android 10 ke atas |
+| Desain & Tipografi | Neo-Brutalist (60-30-10 Warm Alabaster), SF Pro / Inter |
 | Autentikasi | Firebase Authentication |
 | Database | Cloud Firestore |
-| Penyimpanan foto | Firebase Storage (maks. 5 MB per file) |
-| Komunikasi | WhatsApp Deep Link |
+| Penyimpanan foto | Cloudinary (kompresi otomatis, maks. 5 MB/foto) |
+| Lokasi | Geolocator & Nominatim Geocoding |
+| Komunikasi | WhatsApp Deep Link (`url_launcher`) |
 
 ## Tampilan
 
@@ -46,46 +58,41 @@ Desain antarmuka ada di folder [`docs/design`](docs/design).
    cd FindIT-Campus
    flutter pub get
    ```
-3. Hubungkan ke Firebase milik tim (minta file `google-services.json` ke ketua tim, lalu taruh di `android/app/`).
+3. Hubungkan ke Firebase milik tim (taruh `google-services.json` di `android/app/`).
 4. Jalankan di emulator atau HP Android:
    ```bash
    flutter run
    ```
+5. Build APK release:
+   ```bash
+   flutter build apk --release
+   ```
 
 ## Struktur Folder
 
-```
+```text
 FindIT-Campus/
 ├── lib/                      kode aplikasi Flutter
 │   ├── main.dart
-│   ├── core/                 tema, warna, konstanta
+│   ├── core/                 tema, warna, dimensi Neo-Brutalist, tipografi, transisi, lokasi
 │   ├── models/               model data (user, report)
-│   ├── services/             auth, laporan, storage, WhatsApp
-│   ├── widgets/              kartu laporan, chip kategori, bottom nav
+│   ├── services/             auth, laporan, cloudinary, lokasi, notifikasi, WhatsApp
+│   ├── widgets/              kartu laporan, status chip, bottom nav, command palette
 │   └── screens/
-│       ├── auth/             login dan register
-│       ├── home/             beranda, pencarian, filter
-│       ├── lost/             daftar barang hilang
-│       ├── found/            daftar barang ditemukan
-│       ├── post/             form buat laporan
-│       ├── detail/           detail barang, tombol WhatsApp
-│       └── profile/          riwayat, edit, ubah status
+│       ├── auth/             splash, onboarding, login, register, lupa sandi
+│       ├── home/             beranda, carousel laporan kamu, feed kampus
+│       ├── search/           pencarian live & riwayat Firestore
+│       ├── found/            daftar barang ditemukan & filter titik simpan
+│       ├── post/             form buat laporan (multi-foto)
+│       ├── detail/           detail barang hilang & ditemukan, galeri foto, WhatsApp
+│       └── profile/          profil, edit profil, riwayat laporan, keamanan
 ├── android/                  konfigurasi Android (minimal Android 10)
-├── assets/                   gambar dan ikon aplikasi
-├── test/                     pengujian
-├── firebase/
-│   ├── firestore.rules       aturan keamanan database
-│   └── storage.rules         aturan unggah foto (maks. 5 MB)
-├── docs/
-│   ├── proposal/             proposal PDF
-│   ├── design/               mockup UI, user flow, peta navigasi
-│   ├── requirements.md       kebutuhan fungsional dan non-fungsional
-│   └── database.md           rancangan database
+├── assets/                   gambar, font, dan ikon aplikasi
+├── test/                     unit & widget tests (`flutter test`)
+├── docs/                     proposal, desain UI, requirements, & rancangan database
 ├── pubspec.yaml              dependensi Flutter
 └── README.md
 ```
-
-> Folder `android/`, `assets/`, dan file `pubspec.yaml` muncul setelah proyek dibuat dengan `flutter create`.
 
 ## Alur Kerja Tim
 
@@ -105,6 +112,7 @@ FindIT-Campus/
 Dosen pengampu: I Gusti Lanang Putra Eka Prismana, S.Kom., M.Kom.
 
 ## Lisensi
+
 MIT
 
 Proyek ini dibuat untuk kebutuhan akademik pada Mata Kuliah Pemrograman Aplikasi Bergerak, Program Studi Sistem Informasi, Universitas Negeri Surabaya.
