@@ -225,16 +225,6 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
       iconColor: Color(0xFF17695D),
       activeReportsCount: 0,
     ),
-    CampusLocationItem(
-      id: 'ui_depok',
-      name: 'Sekitar Depok, Jawa Barat',
-      zone: 'Universitas Indonesia & Sekitarnya',
-      category: 'kampus',
-      icon: Icons.location_on_rounded,
-      iconBg: Color(0xFFFFECE5),
-      iconColor: Color(0xFFE0533C),
-      activeReportsCount: 0,
-    ),
   ];
 
   StreamSubscription<QuerySnapshot>? _reportsSubscription;

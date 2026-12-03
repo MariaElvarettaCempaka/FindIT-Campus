@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../core/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -1526,18 +1527,7 @@ class _DetailScreenState extends State<DetailScreen> {
             _buildCard(
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: AppColors.peach200,
-                    child: Text(
-                      _item.reporterName.isNotEmpty ? _item.reporterName[0].toUpperCase() : 'U',
-                      style: AppTypography.style(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.rust900,
-                      ),
-                    ),
-                  ),
+                  _buildReporterAvatar(),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -1883,6 +1873,61 @@ class _DetailScreenState extends State<DetailScreen> {
     ),
   );
 }
+
+  Widget _buildReporterAvatar() {
+    final initial = _item.reporterName.isNotEmpty
+        ? _item.reporterName[0].toUpperCase()
+        : 'U';
+
+    Widget buildFallback() => CircleAvatar(
+          radius: 24,
+          backgroundColor: AppColors.peach200,
+          child: Text(
+            initial,
+            style: AppTypography.style(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: AppColors.rust900,
+            ),
+          ),
+        );
+
+    Widget buildNetworkAvatar(String url) => SizedBox(
+          width: 48,
+          height: 48,
+          child: ClipOval(
+            child: Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => buildFallback(),
+            ),
+          ),
+        );
+
+    final directUrl = _item.reporterPhotoUrl?.trim() ?? '';
+    if (directUrl.isNotEmpty) {
+      return buildNetworkAvatar(directUrl);
+    }
+
+    if (_item.userId.isEmpty) {
+      return buildFallback();
+    }
+
+    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      future: FirebaseFirestore.instance
+          .collection('users')
+          .doc(_item.userId)
+          .get(),
+      builder: (context, snapshot) {
+        final userPhoto =
+            snapshot.data?.data()?['photoUrl']?.toString().trim() ?? '';
+        if (userPhoto.isNotEmpty) {
+          return buildNetworkAvatar(userPhoto);
+        }
+        return buildFallback();
+      },
+    );
+  }
 
   Widget _buildCard({required Widget child}) {
     return Container(
