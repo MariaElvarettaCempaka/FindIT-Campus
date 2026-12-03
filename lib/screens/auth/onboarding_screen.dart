@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import 'login_screen.dart';
 
 /// Screen 2, 3, 4: Onboarding (3 slides)
@@ -63,7 +63,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           padding: const EdgeInsets.all(8.0),
                           child: Text(
                             'Lewati',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFF1F7A6B), // Teal
@@ -147,7 +147,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         alignment: Alignment.center,
                         child: Text(
                           _currentPage == 2 ? 'Mulai' : 'Lanjut',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
@@ -237,7 +237,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           alignment: Alignment.center,
                                           child: Text(
                                             'Hilang',
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: AppTypography.style(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w800,
                                               color: Colors.white,
@@ -249,7 +249,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         child: Center(
                                           child: Text(
                                             'Ditemukan',
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: AppTypography.style(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w700,
                                               color: const Color(0xFF5B6E6B),
@@ -286,7 +286,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       const SizedBox(height: 4),
                                       Text(
                                         'Unggah foto barang',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w800,
                                           color: const Color(0xFF1F7A6B),
@@ -320,7 +320,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       ),
                                       child: Text(
                                         'Dompet',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w800,
                                           color: const Color(0xFFFBF8F3),
@@ -337,7 +337,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       ),
                                       child: Text(
                                         'HP',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                           color: const Color(0xFF12312E),
@@ -354,7 +354,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       ),
                                       child: Text(
                                         'Kunci',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                           color: const Color(0xFF12312E),
@@ -404,7 +404,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 // Judul
                 Text(
                   'Laporkan dalam hitungan menit',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
@@ -417,7 +417,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 // Deskripsi
                 Text(
                   'Unggah foto, pilih kategori, dan tandai lokasi barang yang hilang atau yang kamu temukan di kampus.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 16,
                     fontWeight: FontWeight.w400,
                     height: 1.55,
@@ -500,7 +500,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   const SizedBox(width: 10),
                                   Text(
                                     'Dompet',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                       color: const Color(0xFF12312E),
@@ -591,7 +591,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           maxLines: 1,
                                           softWrap: false,
                                           overflow: TextOverflow.visible,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w800,
                                             color: const Color(0xFF12312E),
@@ -604,7 +604,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           maxLines: 1,
                                           softWrap: false,
                                           overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w400,
                                             color: const Color(0xFF5B6E6B),
@@ -623,7 +623,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     ),
                                     child: Text(
                                       'Hilang',
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: AppTypography.style(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
                                         color: const Color(0xFF9B2C12),
@@ -698,7 +698,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           maxLines: 1,
                                           softWrap: false,
                                           overflow: TextOverflow.visible,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w800,
                                             color: const Color(0xFF12312E),
@@ -711,7 +711,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           maxLines: 1,
                                           softWrap: false,
                                           overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w400,
                                             color: const Color(0xFF5B6E6B),
@@ -731,7 +731,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     ),
                                     child: Text(
                                       'Ditemukan',
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: AppTypography.style(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
                                         color: const Color(0xFF14573F),
@@ -752,7 +752,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 // Judul
                 Text(
                   'Cari di satu tempat',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
@@ -765,7 +765,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 // Deskripsi
                 Text(
                   'Tidak perlu lagi menggulir grup obrolan. Cari nama barang atau saring berdasarkan kategori seperti dompet, HP, kunci, dan KTM.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 16,
                     fontWeight: FontWeight.w400,
                     height: 1.55,
@@ -792,7 +792,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       alignment: Alignment.center,
       child: Text(
         title,
-        style: GoogleFonts.plusJakartaSans(
+        style: AppTypography.style(
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
           color: isSelected ? const Color(0xFFFBF8F3) : const Color(0xFF12312E),
@@ -890,7 +890,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         ),
                                         child: Text(
                                           'Hilang',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,
                                             color: const Color(0xFF9B2C12),
@@ -903,7 +903,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         maxLines: 1,
                                         softWrap: false,
                                         overflow: TextOverflow.visible,
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 15.5,
                                           fontWeight: FontWeight.w800,
                                           color: const Color(0xFF12312E),
@@ -912,7 +912,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         'Gedung Perkuliahan · 12 Okt',
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w400,
                                           color: const Color(0xFF5B6E6B),
@@ -939,7 +939,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                             const SizedBox(width: 6),
                                             Text(
                                               'Hubungi via WhatsApp',
-                                              style: GoogleFonts.plusJakartaSans(
+                                              style: AppTypography.style(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w800,
                                                 color: Colors.white,
@@ -987,7 +987,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   const SizedBox(width: 6),
                                   Text(
                                     'Wajib login',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,
                                       color: const Color(0xFF1F7A6B),
@@ -1007,7 +1007,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 // Judul
                 Text(
                   'Hubungi lewat WhatsApp',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
@@ -1020,7 +1020,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 // Deskripsi
                 Text(
                   'Temui pemilik atau penemunya langsung, lalu serah terima barang di kampus. Nomor hanya terlihat setelah kamu masuk.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 16,
                     fontWeight: FontWeight.w400,
                     height: 1.55,

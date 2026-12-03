@@ -101,5 +101,29 @@ class AppDimens {
           spreadRadius: 0,
         ),
       ];
+
+  /// Dekorasi Neo-Brutalist Strong Stroke (Opsi B):
+  /// Border solid #12312E (1.8px-2px) + hard offset shadow tanpa blur.
+  static BoxDecoration brutalCard({
+    Color color = Colors.white,
+    double radius = 20,
+    double borderWidth = 1.9,
+    Offset shadowOffset = const Offset(3, 4),
+    Color borderColor = const Color(0xFF12312E),
+  }) {
+    return BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: borderColor, width: borderWidth),
+      boxShadow: [
+        BoxShadow(
+          color: borderColor,
+          offset: shadowOffset,
+          blurRadius: 0,
+          spreadRadius: 0,
+        ),
+      ],
+    );
+  }
 }
 

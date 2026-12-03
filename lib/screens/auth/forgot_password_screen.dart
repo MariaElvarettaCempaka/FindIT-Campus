@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import '../../services/auth_service.dart';
 
 /// Screen 8: Lupa Password
@@ -50,7 +50,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         SnackBar(
           content: Text(
             'Tautan reset password telah dikirim ke $email.',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+            style: AppTypography.style(fontWeight: FontWeight.w600),
           ),
           backgroundColor: const Color(0xFF1F7A6D),
           behavior: SnackBarBehavior.floating,
@@ -58,7 +58,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       );
     } catch (e) {
       setState(() {
-        _errorMessage = 'Gagal mengirim email reset: Periksa kembali email kamu.';
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
       if (mounted) {
@@ -86,36 +86,74 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // 1. Tombol Kembali Bundar 44x44
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => Navigator.pop(context),
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFFD3E0DA),
-                                width: 1.5,
+                        // 1. Header Bar: Back Button + Logo Resmi FindIT Campus
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => Navigator.pop(context),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(0xFFD3E0DA),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF12312E).withValues(alpha: 0.06),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: 20,
+                                    color: Color(0xFF12312E),
+                                  ),
+                                ),
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF12312E).withValues(alpha: 0.06),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: Image.asset(
+                                    'assets/images/logo_findit.png',
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                RichText(
+                                  text: TextSpan(
+                                    style: AppTypography.style(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.2,
+                                    ),
+                                    children: const [
+                                      TextSpan(
+                                        text: 'FindIT',
+                                        style: TextStyle(color: Color(0xFF12312E)),
+                                      ),
+                                      TextSpan(
+                                        text: ' Campus',
+                                        style: TextStyle(color: Color(0xFF1F7A6D)),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.arrow_back_rounded,
-                                size: 20,
-                                color: Color(0xFF12312E),
-                              ),
-                            ),
-                          ),
+                          ],
                         ),
                         const SizedBox(height: 20),
 
@@ -184,7 +222,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         // 3. Judul & Subjudul
                         Text(
                           'Lupa password?',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
@@ -195,7 +233,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         const SizedBox(height: 6),
                         Text(
                           'Masukkan email terdaftar kamu. Kami akan mengirimkan tautan untuk membuat password baru.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
                             height: 1.45,
@@ -228,7 +266,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 Expanded(
                                   child: Text(
                                     _errorMessage!,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                       color: const Color(0xFFC8431F),
@@ -244,7 +282,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         // 4. Form Field Email
                         Text(
                           'Email',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -274,14 +312,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 child: TextField(
                                   controller: _emailController,
                                   keyboardType: TextInputType.emailAddress,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'nama@email.com',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -330,7 +368,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                   )
                                 : Text(
                                     'Kirim tautan reset',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -380,7 +418,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               Expanded(
                                 child: RichText(
                                   text: TextSpan(
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 13.5,
                                       color: const Color(0xFF5B6E6B),
                                       height: 1.45,
@@ -418,7 +456,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 6),
                               child: Text(
                                 'Kembali ke halaman masuk',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   color: const Color(0xFF1F7A6B),

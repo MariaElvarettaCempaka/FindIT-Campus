@@ -1,18 +1,17 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/app_dimens.dart';
 import '../../core/campus_locations.dart';
-import '../../core/smooth_page_route.dart';
+import '../../widgets/apple_confirm_dialog.dart';
 import '../../widgets/app_toast_stack.dart';
-import '../../widgets/floating_bottom_nav.dart';
-import '../found/found_screen.dart';
-import '../search/search_screen.dart';
-import '../profile/profile_screen.dart';
+import '../../services/auth_service.dart';
+import '../../services/cloudinary_service.dart';
+import '../../services/report_service.dart';
 
 /// Enum tipe laporan: Barang Hilang atau Barang Ditemukan
 enum ReportType {
@@ -88,8 +87,9 @@ class _PostReportScreenState extends State<PostReportScreen> {
   // Opsi: 'satpam' (Di Pos Satpam), 'student' (Dipegang Sendiri), 'official' (Di Loket / Posko)
   String _selectedStorageType = 'satpam';
 
-  // State Gambar
-  XFile? _selectedImage;
+  // State Gambar (Multi-Foto, maks. 5 foto)
+  static const int _maxReportImages = 5;
+  final List<XFile> _selectedImages = [];
   final ImagePicker _imagePicker = ImagePicker();
 
   // Preset Rekomendasi Pos Satpam UNESA (Ketintang & Lidah Wetan)
@@ -108,6 +108,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
 
   // State Kampus & Smart Autocomplete Lokasi (Ketintang & Lidah Wetan)
   late String _selectedCampus;
+  String? _selectedCampusLocationId;
   List<CampusLocation> _locationSuggestions = [];
   bool _showLocationSuggestions = false;
 
@@ -126,15 +127,11 @@ class _PostReportScreenState extends State<PostReportScreen> {
   // Dedicated Scroll Controller untuk fluid hardware-accelerated 60/120 FPS
   final ScrollController _scrollController = ScrollController();
 
-  // Navigasi Bottom Bar (Index 0: Home, 1: Hilang, 2: Ditemukan, 3: Profil)
-  int _currentNavIndex = 0;
-
   @override
   void initState() {
     super.initState();
     _selectedType = widget.initialType;
     _selectedCampus = widget.initialCampus;
-    _currentNavIndex = widget.initialType == ReportType.found ? 2 : 1;
 
     // Listener untuk menghapus error seketika pengguna mengetik
     _nameController.addListener(() {
@@ -240,25 +237,86 @@ class _PostReportScreenState extends State<PostReportScreen> {
   // INTERAKSI: PICK IMAGE (KAMERA / GALERI)
   // ===========================================================================
   Future<void> _pickImage(ImageSource source) async {
-    try {
-      final pickedFile = await _imagePicker.pickImage(
-        source: source,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        imageQuality: 85,
-      );
+    final remainingSlots = _maxReportImages - _selectedImages.length;
+    if (remainingSlots <= 0) {
+      if (mounted) {
+        AppToast.warning(
+          context,
+          title: 'Batas Maksimal Foto',
+          message: 'Maksimal $_maxReportImages foto per laporan.',
+        );
+      }
+      return;
+    }
 
-      if (pickedFile != null) {
+    try {
+      final List<XFile> pickedList;
+      if (source == ImageSource.gallery) {
+        pickedList = await _imagePicker.pickMultiImage(
+          maxWidth: 1200,
+          maxHeight: 1200,
+          imageQuality: 80,
+        );
+      } else {
+        final single = await _imagePicker.pickImage(
+          source: ImageSource.camera,
+          maxWidth: 1200,
+          maxHeight: 1200,
+          imageQuality: 80,
+        );
+        pickedList = single != null ? [single] : [];
+      }
+
+      if (pickedList.isEmpty) return;
+
+      final validFiles = <XFile>[];
+      String? lastError;
+      var skippedByLimit = 0;
+
+      for (final file in pickedList) {
+        if (validFiles.length >= remainingSlots) {
+          skippedByLimit++;
+          continue;
+        }
+        final bytes = await file.readAsBytes();
+        final validationError = CloudinaryService.validateImageFile(
+          file,
+          bytes.length,
+          maxFileSize: CloudinaryService.maxReportFileSizeInBytes,
+        );
+        if (validationError != null) {
+          lastError = validationError;
+          continue;
+        }
+        validFiles.add(file);
+      }
+
+      if (validFiles.isNotEmpty) {
         setState(() {
-          _selectedImage = pickedFile;
+          _selectedImages.addAll(validFiles);
         });
         if (mounted) {
           AppToast.info(
             context,
-            title: 'Foto Terpilih',
-            message: 'Foto barang berhasil ditambahkan.',
+            title: 'Foto Ditambahkan',
+            message:
+                '${validFiles.length} foto siap dilampirkan (${_selectedImages.length}/$_maxReportImages).',
           );
         }
+      }
+
+      if (mounted && lastError != null) {
+        AppToast.warning(
+          context,
+          title: 'Sebagian Foto Ditolak',
+          message: lastError,
+        );
+      } else if (mounted && skippedByLimit > 0) {
+        AppToast.warning(
+          context,
+          title: 'Batas Maksimal Foto',
+          message: 'Hanya $_maxReportImages foto pertama yang dapat dilampirkan.',
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -299,7 +357,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Unggah Foto Barang',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
@@ -308,7 +366,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 const SizedBox(height: 6),
                 Text(
                   'Pilih sumber pengambilan foto barang:',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),
@@ -328,7 +386,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                   ),
                   title: Text(
                     'Ambil Foto dari Kamera',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
@@ -353,7 +411,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                   ),
                   title: Text(
                     'Pilih dari Galeri Foto',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
@@ -364,7 +422,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                     _pickImage(ImageSource.gallery);
                   },
                 ),
-                if (_selectedImage != null)
+                if (_selectedImages.isNotEmpty)
                   ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(10),
@@ -378,8 +436,8 @@ class _PostReportScreenState extends State<PostReportScreen> {
                       ),
                     ),
                     title: Text(
-                      'Hapus Foto Terpilih',
-                      style: GoogleFonts.plusJakartaSans(
+                      'Hapus Semua Foto (${_selectedImages.length})',
+                      style: AppTypography.style(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: Colors.red,
@@ -388,7 +446,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                     onTap: () {
                       Navigator.pop(ctx);
                       setState(() {
-                        _selectedImage = null;
+                        _selectedImages.clear();
                       });
                     },
                   ),
@@ -474,7 +532,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                           children: [
                             Text(
                               'Pilih Tanggal Kejadian',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 16.5,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.green950,
@@ -484,7 +542,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                             const SizedBox(height: 2),
                             Text(
                               'Kapan barang hilang atau ditemukan?',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 12,
                                 color: AppColors.slate600,
                               ),
@@ -523,17 +581,17 @@ class _PostReportScreenState extends State<PostReportScreen> {
                         onSurface: AppColors.green950,
                       ),
                       datePickerTheme: DatePickerThemeData(
-                        weekdayStyle: GoogleFonts.plusJakartaSans(
+                        weekdayStyle: AppTypography.style(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: AppColors.teal600,
                         ),
-                        dayStyle: GoogleFonts.plusJakartaSans(
+                        dayStyle: AppTypography.style(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           color: AppColors.green950,
                         ),
-                        yearStyle: GoogleFonts.plusJakartaSans(
+                        yearStyle: AppTypography.style(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.green950,
@@ -593,7 +651,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                           ),
                           child: Text(
                             'Batal',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
@@ -616,7 +674,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                           ),
                           child: Text(
                             'Pilih Tanggal Ini',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
@@ -696,7 +754,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
               entryModeIconColor: AppColors.teal600,
               cancelButtonStyle: TextButton.styleFrom(
                 foregroundColor: AppColors.slate600,
-                textStyle: GoogleFonts.plusJakartaSans(
+                textStyle: AppTypography.style(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -707,7 +765,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                textStyle: GoogleFonts.plusJakartaSans(
+                textStyle: AppTypography.style(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                 ),
@@ -731,7 +789,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
   // ===========================================================================
   // VALIDASI & PUBLISH
   // ===========================================================================
-  void _validateAndPublish() {
+  Future<void> _validateAndPublish() async {
     setState(() {
       // Validasi exact string error sesuai screenshot Figma node:
       _nameError = _nameController.text.trim().isEmpty
@@ -778,57 +836,188 @@ class _PostReportScreenState extends State<PostReportScreen> {
       return;
     }
 
-    // Eksekusi publish
+    // Pastikan pengguna sudah login sebelum menerbitkan laporan (Opsi A)
+    final canPost = await requireLoginForReport(context);
+    if (!canPost || !mounted) return;
+
+    // Eksekusi publish asinkron ke Cloudinary & Cloud Firestore
     setState(() => _isPublishing = true);
 
-    Future.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted) return;
-      setState(() => _isPublishing = false);
+    () async {
+      try {
+        // 1. Upload multi-foto (kompresi pintar otomatis, maks 5 MB/foto, maks 5 foto)
+        List<String> uploadedImageUrls = [];
+        if (_selectedImages.isNotEmpty) {
+          if (mounted) {
+            AppToast.info(
+              context,
+              title: 'Memproses Foto',
+              message:
+                  'Sedang mengunggah ${_selectedImages.length} foto barang...',
+            );
+          }
+          uploadedImageUrls = await Future.wait(
+            _selectedImages.map(
+              (img) => CloudinaryService.uploadImage(
+                file: img,
+                folder: 'findit_campus/reports',
+                isProfileAvatar: false,
+                maxFileSize: CloudinaryService.maxReportFileSizeInBytes,
+              ),
+            ),
+          );
+        }
+        final primaryImageUrl =
+            uploadedImageUrls.isNotEmpty ? uploadedImageUrls.first : null;
 
-      // Label penyimpanan ramah pembaca
-      String storageLabel;
-      if (_selectedType == ReportType.lost) {
-        storageLabel = 'Dipegang Pemilik';
-      } else if (_selectedStorageType == 'student') {
-        storageLabel = 'Dipegang Penemu';
-      } else if (_storageLocationController.text.trim().isNotEmpty) {
-        storageLabel = _storageLocationController.text.trim();
-      } else {
-        storageLabel = _selectedStorageType == 'satpam'
-            ? 'Pos Satpam Kampus'
-            : 'Loket / Posko';
+        // 2. Data Pelapor dari akun yang terautentikasi
+        final currentUserId = AuthService.instance.currentUid ?? '';
+        final reporterName = AuthService.instance.currentDisplayName;
+        final reporterRole = AuthService.instance.currentRole;
+        final reporterPhotoUrl = AuthService.instance.currentPhotoUrl;
+        final reporterPhone = _phoneController.text.trim();
+
+        // 3. Label & detail penyimpanan fisik
+        final isLost = _selectedType == ReportType.lost;
+        String storageLabel;
+        if (isLost) {
+          storageLabel = 'Dipegang Pemilik';
+        } else if (_selectedStorageType == 'student') {
+          storageLabel = 'Dipegang Penemu';
+        } else if (_storageLocationController.text.trim().isNotEmpty) {
+          storageLabel = _storageLocationController.text.trim();
+        } else {
+          storageLabel = _selectedStorageType == 'satpam'
+              ? 'Pos Satpam Kampus'
+              : 'Layanan Kampus';
+        }
+
+        final title = _nameController.text.trim();
+        final category = _categories[_selectedCategoryIndex];
+        final location = _locationController.text.trim();
+        final date = _dateController.text.trim();
+        final description = _descriptionController.text.trim();
+
+        // 4. Resolusi ID Lokasi Kampus (FK ke campus_locations.id sesuai ERD)
+        String? resolvedLocationId = _selectedCampusLocationId;
+        if (resolvedLocationId == null && location.isNotEmpty) {
+          final matched = searchCampusLocations(location);
+          if (matched.isNotEmpty) {
+            resolvedLocationId = matched.first.id;
+          }
+        }
+
+        final holderName = _holderNameController.text.trim().isNotEmpty
+            ? _holderNameController.text.trim()
+            : (isLost ? reporterName : 'Petugas Jaga');
+
+        final operatingHours = _selectedStorageType == 'satpam'
+            ? 'Pos Jaga 24 Jam Non-stop'
+            : 'Jam Kerja Kampus (08.00 - 16.00 WIB)';
+
+        final mapsUrl = _mapsUrlController.text.trim();
+        final requiredProof = isLost
+            ? null
+            : 'Wajib menunjukkan kartu identitas atau bukti fisik saat serah terima.';
+        final claimRequirement = isLost
+            ? null
+            : 'Sebutkan ciri khusus yang disamarkan kepada pihak penyimpan.';
+
+        // 5. Susun dokumen Firestore sesuai ERD resmi (kompatibilitas dual-case)
+        final firestoreData = {
+          'userId': currentUserId,
+          'User id': currentUserId,
+          'title': title,
+          'Title': title,
+          'titleLower': title.toLowerCase(),
+          'Titlelower': title.toLowerCase(),
+          'category': category,
+          'Category': category,
+          'isLost': isLost,
+          'islost': isLost,
+          'status': 'Dalam Proses',
+          'Status': 'Dalam Proses',
+          'location': location,
+          'Location': location,
+          'campus': _selectedCampus,
+          'Campus': _selectedCampus,
+          'campusLocationId': resolvedLocationId,
+          'Campuslocationid': resolvedLocationId,
+          'date': date,
+          'Date': date,
+          'timeSession': _selectedTimeSession,
+          'Timesession': _selectedTimeSession,
+          'description': description,
+          'Description': description,
+          'reporterName': reporterName,
+          'Reportname': reporterName,
+          'reporterRole': reporterRole,
+          'ReportRole': reporterRole,
+          'reporterPhone': reporterPhone,
+          'Reportphone': reporterPhone,
+          'reporterPhotoUrl': reporterPhotoUrl,
+          'ReporterPhotoUrl': reporterPhotoUrl,
+          'imageUrl': primaryImageUrl,
+          'Imageurl': primaryImageUrl,
+          'images': uploadedImageUrls,
+          'Image': uploadedImageUrls,
+          'viewsCount': 0,
+          'Viewscount': 0,
+          'responsesCount': 0,
+          'Responsescount': 0,
+          'resolvedDate': null,
+          'ResolvedDate': null,
+          'storageType': isLost ? 'student' : _selectedStorageType,
+          'Storagetype': isLost ? 'student' : _selectedStorageType,
+          'storageLabel': storageLabel,
+          'Storagelabel': storageLabel,
+          'holderName': holderName,
+          'Holdername': holderName,
+          'holderPhone': reporterPhone,
+          'Holderphone': reporterPhone,
+          'operatingHours': operatingHours,
+          'Operatinghours': operatingHours,
+          'mapsUrl': mapsUrl,
+          'requiredProof': requiredProof,
+          'Requiredproof': requiredProof,
+          'claimRequirement': claimRequirement,
+          'ClaimRequirement': claimRequirement,
+          'isVerified': true,
+        };
+
+        // 6. Simpan dokumen laporan ke Cloud Firestore
+        final docId = await ReportService.createReport(firestoreData);
+        debugPrint('[PostReportScreen] Laporan sukses tersimpan di Firestore ID: $docId');
+
+        if (!mounted) return;
+        setState(() => _isPublishing = false);
+
+        AppToast.success(
+          context,
+          title: 'Laporan Diterbitkan!',
+          message:
+              'Laporan "$title" berhasil dipublikasikan ke beranda kampus.',
+        );
+
+        // Kembali ke layar sebelumnya dengan membawa data laporan baru
+        Navigator.pop(context, {
+          'id': docId,
+          ...firestoreData,
+          'image': _selectedImages.isNotEmpty ? _selectedImages.first.path : null,
+          'createdAt': DateTime.now(),
+        });
+      } catch (e) {
+        debugPrint('[PostReportScreen] Error publish laporan: $e');
+        if (!mounted) return;
+        setState(() => _isPublishing = false);
+
+        AppToast.error(
+          context,
+          title: 'Gagal Menerbitkan',
+          message: e.toString().replaceFirst('Exception: ', ''),
+        );
       }
-
-      final reportData = {
-        'title': _nameController.text.trim(),
-        'category': _categories[_selectedCategoryIndex],
-        'phone': _phoneController.text.trim(),
-        'location': _locationController.text.trim(),
-        'campus': _selectedCampus,
-        'date': _dateController.text.trim(),
-        'timeSession': _selectedTimeSession,
-        'description': _descriptionController.text.trim(),
-        'type': _selectedType,
-        'storageType': _selectedType == ReportType.found
-            ? _selectedStorageType
-            : 'student',
-        'storageLabel': storageLabel,
-        'holderName': _holderNameController.text.trim(),
-        'mapsUrl': _mapsUrlController.text.trim(), // Link Maps Opsional
-        'image': _selectedImage?.path,
-        'createdAt': DateTime.now(),
-      };
-
-      AppToast.success(
-        context,
-        title: 'Laporan Diterbitkan!',
-        message:
-            'Laporan "${_nameController.text.trim()}" berhasil dipublikasikan ke civitas kampus.',
-      );
-
-      // Kembali ke layar sebelumnya dengan membawa data laporan baru
-      Navigator.pop(context, reportData);
-    });
+    }();
   }
 
   @override
@@ -836,7 +1025,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
     final topPadding = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      backgroundColor: AppColors.bgCanvas,
+      backgroundColor: const Color(0xFFF5F1E8),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -1019,46 +1208,9 @@ class _PostReportScreenState extends State<PostReportScreen> {
                   // 11. Tombol Publish
                   _buildPublishButton(),
 
-                  // Jarak bottom spacer proporsional agar tombol pas berada di atas floating navbar saat di-scroll mentok
-                  const SizedBox(height: 104),
+                  // Spacer bawah nyaman tanpa bottom navbar
+                  const SizedBox(height: 32),
                 ],
-              ),
-            ),
-          ),
-
-          // 2. Floating Glassy Bottom Navigation Bar
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: RepaintBoundary(
-              child: FloatingBottomNav(
-                currentIndex: _currentNavIndex,
-                onTabSelected: (index) {
-                  if (index == 0) {
-                    Navigator.popUntil(context, (route) => route.isFirst);
-                  } else if (index == 1) {
-                    Navigator.pushReplacement(
-                      context,
-                      SmoothPageRoute(child: const SearchScreen()),
-                    );
-                  } else if (index == 2) {
-                    Navigator.pushReplacement(
-                      context,
-                      SmoothPageRoute(child: const FoundScreen()),
-                    );
-                  } else if (index == 3) {
-                    Navigator.pushReplacement(
-                      context,
-                      SmoothPageRoute(child: const ProfileScreen()),
-                    );
-                  } else {
-                    setState(() => _currentNavIndex = index);
-                  }
-                },
-                onPostTap: () {
-                  // Sudah berada di layar Buat Laporan
-                },
               ),
             ),
           ),
@@ -1079,12 +1231,23 @@ class _PostReportScreenState extends State<PostReportScreen> {
             GestureDetector(
               onTap: () => Navigator.pop(context),
               child: Container(
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF12312E).withValues(alpha: 0.06),
+                  color: Colors.white,
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFF12312E),
+                    width: 1.8,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0xFF12312E),
+                      offset: Offset(2, 3),
+                      blurRadius: 0,
+                    ),
+                  ],
                 ),
                 child: const Icon(
                   Icons.arrow_back_ios_new_rounded,
@@ -1096,7 +1259,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
             const SizedBox(width: 14),
             Text(
               'Buat laporan',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
                 color: AppColors.green950,
@@ -1142,7 +1305,6 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 if (_selectedType != ReportType.lost) {
                   setState(() {
                     _selectedType = ReportType.lost;
-                    _currentNavIndex = 1;
                   });
                 }
               },
@@ -1152,21 +1314,25 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 height: 46,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isLostActive ? AppColors.coral500 : const Color(0xFFEBE6DC),
+                  color: isLostActive ? AppColors.coral500 : Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: isLostActive
-                      ? [
-                          BoxShadow(
-                            color: AppColors.coral500.withValues(alpha: 0.35),
-                            offset: const Offset(0, 4),
-                            blurRadius: 10,
-                          ),
-                        ]
-                      : null,
+                  border: Border.all(
+                    color: const Color(0xFF12312E),
+                    width: isLostActive ? 1.8 : 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF12312E),
+                      offset: isLostActive
+                          ? const Offset(2.5, 3.5)
+                          : const Offset(1.5, 2),
+                      blurRadius: 0,
+                    ),
+                  ],
                 ),
                 child: Text(
                   'Barang Hilang',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 13.5,
                     fontWeight: isLostActive ? FontWeight.w700 : FontWeight.w600,
                     color: isLostActive ? Colors.white : AppColors.green950,
@@ -1184,7 +1350,6 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 if (_selectedType != ReportType.found) {
                   setState(() {
                     _selectedType = ReportType.found;
-                    _currentNavIndex = 2;
                   });
                 }
               },
@@ -1194,21 +1359,25 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 height: 46,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: !isLostActive ? AppColors.coral500 : const Color(0xFFEBE6DC),
+                  color: !isLostActive ? AppColors.coral500 : Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: !isLostActive
-                      ? [
-                          BoxShadow(
-                            color: AppColors.coral500.withValues(alpha: 0.35),
-                            offset: const Offset(0, 4),
-                            blurRadius: 10,
-                          ),
-                        ]
-                      : null,
+                  border: Border.all(
+                    color: const Color(0xFF12312E),
+                    width: !isLostActive ? 1.8 : 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF12312E),
+                      offset: !isLostActive
+                          ? const Offset(2.5, 3.5)
+                          : const Offset(1.5, 2),
+                      blurRadius: 0,
+                    ),
+                  ],
                 ),
                 child: Text(
                   'Barang Ditemukan',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 13.5,
                     fontWeight: !isLostActive ? FontWeight.w700 : FontWeight.w600,
                     color: !isLostActive ? Colors.white : AppColors.green950,
@@ -1226,36 +1395,38 @@ class _PostReportScreenState extends State<PostReportScreen> {
   // WIDGET BUILDER: UPLOAD FOTO BOX DENGAN DASHED BORDER
   // ===========================================================================
   Widget _buildUploadPhotoBox() {
-    return GestureDetector(
-      onTap: _showImageSourcePicker,
-      child: CustomPaint(
-        painter: _DashedBorderPainter(
-          color: AppColors.sage400,
-          strokeWidth: 1.6,
-          dashPattern: const [6, 4],
-          radius: 14,
-        ),
-        child: Container(
-          width: double.infinity,
-          height: 106,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF7FAF8),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: _selectedImage != null
-              ? _buildImagePreview()
-              : Column(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_selectedImages.isEmpty)
+          GestureDetector(
+            onTap: _showImageSourcePicker,
+            child: CustomPaint(
+              painter: _DashedBorderPainter(
+                color: AppColors.sage400,
+                strokeWidth: 1.6,
+                dashPattern: const [6, 4],
+                radius: 14,
+              ),
+              child: Container(
+                width: double.infinity,
+                height: 106,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF7FAF8),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(
-                      Icons.add,
+                      Icons.add_photo_alternate_outlined,
                       color: AppColors.teal600,
                       size: 26,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Unggah foto barang',
-                      style: GoogleFonts.plusJakartaSans(
+                      'Unggah foto barang (maks. $_maxReportImages foto)',
+                      style: AppTypography.style(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: AppColors.green950,
@@ -1263,59 +1434,132 @@ class _PostReportScreenState extends State<PostReportScreen> {
                     ),
                   ],
                 ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildImagePreview() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          kIsWeb
-              ? Image.network(
-                  _selectedImage!.path,
-                  fit: BoxFit.cover,
-                )
-              : Image.file(
-                  File(_selectedImage!.path),
-                  fit: BoxFit.cover,
-                ),
-          Container(
-            color: Colors.black.withValues(alpha: 0.2),
-          ),
-          Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.check_circle,
-                    color: AppColors.mint300,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Foto Terunggah (Ketuk ubah)',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
               ),
             ),
+          )
+        else
+          SizedBox(
+            height: 112,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: _selectedImages.length +
+                  (_selectedImages.length < _maxReportImages ? 1 : 0),
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                if (index == _selectedImages.length) {
+                  return GestureDetector(
+                    onTap: _showImageSourcePicker,
+                    child: CustomPaint(
+                      painter: _DashedBorderPainter(
+                        color: AppColors.sage400,
+                        strokeWidth: 1.5,
+                        dashPattern: const [6, 4],
+                        radius: 14,
+                      ),
+                      child: Container(
+                        width: 100,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF7FAF8),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.add_rounded,
+                              color: AppColors.teal600,
+                              size: 24,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Tambah',
+                              style: AppTypography.style(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.teal600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                final img = _selectedImages[index];
+                return SizedBox(
+                  width: 112,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        kIsWeb
+                            ? Image.network(img.path, fit: BoxFit.cover)
+                            : Image.file(File(img.path), fit: BoxFit.cover),
+                        Positioned(
+                          left: 6,
+                          bottom: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.60),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '${index + 1}/${_selectedImages.length}',
+                              style: AppTypography.style(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedImages.removeAt(index);
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.65),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.close_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
-        ],
-      ),
+        const SizedBox(height: 6),
+        Text(
+          'Format: PNG, JPG, JPEG • Maks. 5 MB/foto (hingga $_maxReportImages foto)',
+          style: AppTypography.style(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 
@@ -1336,7 +1580,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
       },
       {
         'id': 'official',
-        'label': 'Di Loket / Posko',
+        'label': 'Di Layanan Kampus',
         'icon': Icons.account_balance_outlined,
       },
     ];
@@ -1348,7 +1592,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
           children: [
             Text(
               'Status Penitipan Barang',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColors.green950,
@@ -1363,7 +1607,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
               ),
               child: Text(
                 'Temuan',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   color: AppColors.green900,
@@ -1375,7 +1619,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
         const SizedBox(height: 5),
         Text(
           'Pilih di mana barang temuan ini saat ini diamankan:',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 12,
             color: AppColors.slate700,
           ),
@@ -1383,6 +1627,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
         const SizedBox(height: 10),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(0, 2, 6, 6),
           physics: const BouncingScrollPhysics(),
           child: Row(
             children: storageOptions.map((opt) {
@@ -1391,7 +1636,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
               final label = opt['label'] as String;
 
               return Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 10),
                 child: GestureDetector(
                   onTap: () {
                     setState(() {
@@ -1406,25 +1651,22 @@ class _PostReportScreenState extends State<PostReportScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.actionPrimary
+                          ? const Color(0xFF17695D)
                           : Colors.white,
                       borderRadius: BorderRadius.circular(AppDimens.radius99),
                       border: Border.all(
-                        color: isSelected
-                            ? AppColors.actionPrimary
-                            : AppColors.borderDefault,
-                        width: 1.2,
+                        color: const Color(0xFF12312E),
+                        width: 1.5,
                       ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: AppColors.actionPrimary
-                                    .withValues(alpha: 0.25),
-                                offset: const Offset(0, 3),
-                                blurRadius: 6,
-                              ),
-                            ]
-                          : null,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF12312E),
+                          offset: isSelected
+                              ? const Offset(2, 2.5)
+                              : const Offset(1.5, 2),
+                          blurRadius: 0,
+                        ),
+                      ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1439,7 +1681,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                         const SizedBox(width: 6),
                         Text(
                           label,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 12.5,
                             fontWeight: isSelected
                                 ? FontWeight.w700
@@ -1479,7 +1721,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
           children: [
             Text(
               'Perkiraan Waktu Penemuan',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColors.green950,
@@ -1494,7 +1736,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
               ),
               child: Text(
                 'Opsional',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   color: AppColors.teal600,
@@ -1506,7 +1748,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
         const SizedBox(height: 4),
         Text(
           'Pilih rentang waktu saat Anda menemukan barang ini:',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 11.5,
             color: AppColors.slate700,
           ),
@@ -1514,6 +1756,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
         const SizedBox(height: 10),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(0, 2, 6, 6),
           physics: const BouncingScrollPhysics(),
           child: Row(
             children: [
@@ -1523,7 +1766,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 final label = sess['label'] as String;
 
                 return Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.only(right: 10),
                   child: GestureDetector(
                     onTap: () {
                       setState(() {
@@ -1544,20 +1787,18 @@ class _PostReportScreenState extends State<PostReportScreen> {
                             : Colors.white,
                         borderRadius: BorderRadius.circular(99),
                         border: Border.all(
-                          color: isSelected
-                              ? AppColors.teal600
-                              : const Color(0xFFDEE8E2),
-                          width: 1.2,
+                          color: const Color(0xFF12312E),
+                          width: 1.5,
                         ),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: AppColors.teal600.withValues(alpha: 0.25),
-                                  offset: const Offset(0, 3),
-                                  blurRadius: 6,
-                                ),
-                              ]
-                            : null,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF12312E),
+                            offset: isSelected
+                                ? const Offset(2, 2.5)
+                                : const Offset(1.5, 2),
+                            blurRadius: 0,
+                          ),
+                        ],
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1570,7 +1811,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                           const SizedBox(width: 6),
                           Text(
                             label,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 12,
                               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                               color: isSelected ? Colors.white : AppColors.green950,
@@ -1592,15 +1833,19 @@ class _PostReportScreenState extends State<PostReportScreen> {
                     color: (_selectedTimeSession != null &&
                             _selectedTimeSession!.startsWith('Pukul'))
                         ? AppColors.teal600
-                        : const Color(0xFFF4F8F6),
+                        : Colors.white,
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(
-                      color: (_selectedTimeSession != null &&
-                              _selectedTimeSession!.startsWith('Pukul'))
-                          ? AppColors.teal600
-                          : const Color(0xFFDEE8E2),
-                      width: 1.2,
+                      color: const Color(0xFF12312E),
+                      width: 1.5,
                     ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFF12312E),
+                        offset: Offset(1.5, 2),
+                        blurRadius: 0,
+                      ),
+                    ],
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1619,7 +1864,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                                 _selectedTimeSession!.startsWith('Pukul'))
                             ? _selectedTimeSession!
                             : 'Pilih Jam...',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: (_selectedTimeSession != null &&
@@ -1647,13 +1892,11 @@ class _PostReportScreenState extends State<PostReportScreen> {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF6FAF8),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.sage100,
-          width: 1.2,
-        ),
+      decoration: AppDimens.brutalCard(
+        color: Colors.white,
+        radius: 16,
+        borderWidth: 1.8,
+        shadowOffset: const Offset(2.5, 3.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1667,8 +1910,8 @@ class _PostReportScreenState extends State<PostReportScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                isSatpam ? 'Detail Pos Satpam' : 'Detail Loket / Posko',
-                style: GoogleFonts.plusJakartaSans(
+                isSatpam ? 'Detail Pos Satpam' : 'Detail Titik Layanan',
+                style: AppTypography.style(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppColors.green950,
@@ -1682,12 +1925,12 @@ class _PostReportScreenState extends State<PostReportScreen> {
           _buildInputField(
             label: isSatpam
                 ? 'Nama Pos Satpam'
-                : 'Nama Tempat / Loket Penitipan',
+                : 'Nama Tempat / Bagian Layanan',
             controller: _storageLocationController,
             focusNode: _storageLocationFocusNode,
             hintText: isSatpam
                 ? 'Misal: Pos Satpam FT Ketintang (Depan Gerbang)'
-                : 'Misal: Meja Layanan Perpustakaan Lt. 1',
+                : 'Misal: TU Fakultas, Meja Layanan, atau Resepsionis',
             errorText: _storageLocationError,
           ),
 
@@ -1696,7 +1939,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
             const SizedBox(height: 8),
             Text(
               'Rekomendasi Pos Satpam UNESA:',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: AppColors.slate700,
@@ -1764,7 +2007,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                             const SizedBox(width: 5),
                             Text(
                               preset,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 11.5,
                                 fontWeight: isSelected
                                     ? FontWeight.w700
@@ -1847,7 +2090,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
               children: [
                 Text(
                   'Barang Disimpan Sendiri oleh Anda',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: AppColors.green950,
@@ -1856,7 +2099,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 const SizedBox(height: 2),
                 Text(
                   'Pemilik barang yang kehilangan dapat menghubungi nomor WhatsApp Anda untuk mencocokkan ciri-ciri barang dan membuat janji serah terima.',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 11.5,
                     color: AppColors.textSecondary,
                     height: 1.4,
@@ -1888,7 +2131,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
           children: [
             Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColors.green950,
@@ -1915,11 +2158,16 @@ class _PostReportScreenState extends State<PostReportScreen> {
                       : const Color(0xFFFFF1EB),
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(
-                    color: isKetintang
-                        ? AppColors.teal600.withValues(alpha: 0.35)
-                        : AppColors.coral500.withValues(alpha: 0.35),
-                    width: 1,
+                    color: const Color(0xFF12312E),
+                    width: 1.4,
                   ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0xFF12312E),
+                      offset: Offset(1.5, 2),
+                      blurRadius: 0,
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1934,7 +2182,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                     const SizedBox(width: 4),
                     Text(
                       'UNESA $_selectedCampus',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: isKetintang
@@ -1959,7 +2207,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
         const SizedBox(height: 4),
         Text(
           'Ketik nama gedung/tempat, atau pilih dari rekomendasi:',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 11.5,
             color: AppColors.slate700,
           ),
@@ -1968,41 +2216,37 @@ class _PostReportScreenState extends State<PostReportScreen> {
 
         // Input Field Lokasi
         Container(
-          decoration: BoxDecoration(
+          decoration: AppDimens.brutalCard(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: _locationError != null
-                  ? AppColors.coral500
-                  : (_locationFocusNode.hasFocus
-                      ? AppColors.teal600
-                      : const Color(0xFFDEE8E2)),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF12312E).withValues(alpha: 0.04),
-                offset: const Offset(0, 2),
-                blurRadius: 8,
-              ),
-            ],
+            radius: 16,
+            borderWidth: 1.8,
+            shadowOffset: const Offset(2, 3),
+            borderColor: _locationError != null
+                ? AppColors.coral500
+                : const Color(0xFF12312E),
           ),
           child: TextFormField(
             controller: _locationController,
             focusNode: _locationFocusNode,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
               color: AppColors.green950,
             ),
             decoration: InputDecoration(
+              filled: false,
+              fillColor: Colors.transparent,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              focusedErrorBorder: InputBorder.none,
               hintText: _selectedType == ReportType.lost
                   ? 'Contoh: Gedung E1 FT, Kantin, atau Lab Komputer'
                   : 'Contoh: Gazebo Depan Gedung E1 FT Ketintang',
-              hintStyle: GoogleFonts.plusJakartaSans(
+              hintStyle: AppTypography.style(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
                 color: AppColors.slate600,
@@ -2035,7 +2279,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
             padding: const EdgeInsets.only(left: 4),
             child: Text(
               _locationError!,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: AppColors.coral500,
@@ -2052,21 +2296,11 @@ class _PostReportScreenState extends State<PostReportScreen> {
           child: _showLocationSuggestions && _locationSuggestions.isNotEmpty
               ? Container(
                   margin: const EdgeInsets.only(top: 8),
-                  decoration: BoxDecoration(
+                  decoration: AppDimens.brutalCard(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.teal600.withValues(alpha: 0.25),
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF17695D).withValues(alpha: 0.10),
-                        offset: const Offset(0, 6),
-                        blurRadius: 18,
-                        spreadRadius: -2,
-                      ),
-                    ],
+                    radius: 16,
+                    borderWidth: 1.8,
+                    shadowOffset: const Offset(2.5, 3.5),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16),
@@ -2085,7 +2319,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                               const SizedBox(width: 6),
                               Text(
                                 'Rekomendasi Area Kampus UNESA',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.teal600,
@@ -2105,6 +2339,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                                 setState(() {
                                   _locationController.text = loc.name;
                                   _selectedCampus = loc.campus;
+                                  _selectedCampusLocationId = loc.id;
                                   _showLocationSuggestions = false;
                                   _locationError = null;
                                 });
@@ -2137,7 +2372,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                                         children: [
                                           Text(
                                             loc.name,
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: AppTypography.style(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w700,
                                               color: AppColors.green950,
@@ -2146,7 +2381,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                                           const SizedBox(height: 2),
                                           Text(
                                             '${loc.area} • UNESA ${loc.campus}',
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: AppTypography.style(
                                               fontSize: 11,
                                               color: AppColors.slate600,
                                             ),
@@ -2167,7 +2402,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                                       ),
                                       child: Text(
                                         loc.campus,
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppTypography.style(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w700,
                                           color: isKet
@@ -2217,7 +2452,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
         // Label Field
         Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: AppColors.green950,
@@ -2229,20 +2464,14 @@ class _PostReportScreenState extends State<PostReportScreen> {
         GestureDetector(
           onTap: onTap,
           child: Container(
-            decoration: BoxDecoration(
+            decoration: AppDimens.brutalCard(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: hasError ? const Color(0xFFDC2626) : AppColors.borderDefault,
-                width: hasError ? 1.6 : 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  offset: const Offset(0, 2),
-                  blurRadius: 4,
-                ),
-              ],
+              radius: 14,
+              borderWidth: 1.8,
+              shadowOffset: const Offset(2, 3),
+              borderColor: hasError
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFF12312E),
             ),
             child: TextFormField(
               controller: controller,
@@ -2251,14 +2480,16 @@ class _PostReportScreenState extends State<PostReportScreen> {
               onTap: onTap,
               maxLines: maxLines,
               keyboardType: keyboardType,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: AppColors.green950,
               ),
               decoration: InputDecoration(
+                filled: false,
+                fillColor: Colors.transparent,
                 hintText: hasError ? errorText : hintText,
-                hintStyle: GoogleFonts.plusJakartaSans(
+                hintStyle: AppTypography.style(
                   fontSize: 13.5,
                   fontWeight: hasError ? FontWeight.w700 : FontWeight.w400,
                   color: hasError ? const Color(0xFFDC2626) : AppColors.slate600,
@@ -2284,7 +2515,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
           const SizedBox(height: 4),
           Text(
             helperText,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 11,
               color: AppColors.slate600,
             ),
@@ -2303,7 +2534,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
       children: [
         Text(
           'Kategori',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: AppColors.green950,
@@ -2312,6 +2543,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
         const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(0, 2, 6, 6),
           physics: const BouncingScrollPhysics(),
           child: Row(
             children: List.generate(_categories.length, (index) {
@@ -2320,7 +2552,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
 
               return Padding(
                 padding: EdgeInsets.only(
-                  right: index == _categories.length - 1 ? 0 : 8,
+                  right: index == _categories.length - 1 ? 0 : 10,
                 ),
                 child: GestureDetector(
                   onTap: () {
@@ -2335,27 +2567,25 @@ class _PostReportScreenState extends State<PostReportScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.green950 : Colors.white,
+                      color: isSelected ? const Color(0xFF17695D) : Colors.white,
                       borderRadius: BorderRadius.circular(AppDimens.radius99),
                       border: Border.all(
-                        color: isSelected
-                            ? AppColors.green950
-                            : AppColors.borderDefault,
-                        width: 1.2,
+                        color: const Color(0xFF12312E),
+                        width: 1.5,
                       ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: AppColors.green950.withValues(alpha: 0.25),
-                                offset: const Offset(0, 3),
-                                blurRadius: 6,
-                              ),
-                            ]
-                          : null,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF12312E),
+                          offset: isSelected
+                              ? const Offset(2, 2.5)
+                              : const Offset(1.5, 2),
+                          blurRadius: 0,
+                        ),
+                      ],
                     ),
                     child: Text(
                       categoryName,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 12.5,
                         fontWeight:
                             isSelected ? FontWeight.w700 : FontWeight.w600,
@@ -2389,16 +2619,11 @@ class _PostReportScreenState extends State<PostReportScreen> {
           width: double.infinity,
           height: AppDimens.buttonPrimaryHeight,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: AppDimens.brutalCard(
             color: AppColors.teal600,
-            borderRadius: BorderRadius.circular(AppDimens.radius18),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.teal600.withValues(alpha: 0.35),
-                offset: const Offset(0, 6),
-                blurRadius: 16,
-              ),
-            ],
+            radius: AppDimens.radius18,
+            borderWidth: 1.9,
+            shadowOffset: const Offset(3, 4),
           ),
           child: _isPublishing
               ? const SizedBox(
@@ -2411,7 +2636,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
                 )
               : Text(
                   'Publish',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,

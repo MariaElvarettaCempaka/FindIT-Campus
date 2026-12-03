@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import '../../services/auth_service.dart';
 import '../home/home_screen.dart';
 import 'forgot_password_screen.dart';
@@ -71,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (e) {
       setState(() {
-        _errorMessage = 'Gagal masuk: Periksa kembali email dan password kamu.';
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
       if (mounted) {
@@ -82,8 +82,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _handleGuestLogin() {
-    AuthService.instance.signInAsGuest();
+  Future<void> _handleGuestLogin() async {
+    await AuthService.instance.signInAsGuest();
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (context) => const HomeScreen()),
@@ -112,41 +113,34 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         const SizedBox(height: 12),
 
-                        // 1. Brand Header (Logo Coral + Wordmark)
+                        // 1. Brand Header (Logo Resmi FindIT Campus - Transparan Tanpa BG Putih)
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF2603F), // Coral
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.add_rounded,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
+                            SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Image.asset(
+                                'assets/images/logo_findit.png',
+                                fit: BoxFit.contain,
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 8),
                             RichText(
                               text: TextSpan(
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 18,
+                                style: AppTypography.style(
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
+                                  letterSpacing: -0.3,
                                 ),
                                 children: const [
                                   TextSpan(
-                                    text: 'FindIt',
+                                    text: 'FindIT',
                                     style: TextStyle(color: Color(0xFF12312E)),
                                   ),
                                   TextSpan(
                                     text: ' Campus',
-                                    style: TextStyle(color: Color(0xFFC8431F)),
+                                    style: TextStyle(color: Color(0xFF1F7A6D)),
                                   ),
                                 ],
                               ),
@@ -158,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         // 2. Judul Halaman
                         Text(
                           'Masuk ke akunmu',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
@@ -171,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         // 3. Subjudul
                         Text(
                           'Masuk untuk membuat laporan dan menghubungi pelapor lewat WhatsApp.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
                             height: 1.45,
@@ -204,7 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Expanded(
                                   child: Text(
                                     _errorMessage!,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: const Color(0xFFC8431F),
@@ -220,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         // 5. Field Email
                         Text(
                           'Email',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -254,14 +248,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: TextField(
                                   controller: _emailController,
                                   keyboardType: TextInputType.emailAddress,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'nama@email.com',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -288,7 +282,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         // 6. Field Password
                         Text(
                           'Password',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -322,14 +316,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: TextField(
                                   controller: _passwordController,
                                   obscureText: _obscurePassword,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'Masukkan password',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -387,7 +381,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 4),
                               child: Text(
                                 'Lupa password?',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                   color: const Color(0xFF1F7A6B),
@@ -424,7 +418,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   )
                                 : Text(
                                     'Masuk',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -446,7 +440,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 14),
                               child: Text(
                                 'atau',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF5B6E6B),
@@ -481,7 +475,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             child: Text(
                               'Lihat laporan sebagai tamu',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 color: const Color(0xFF12312E),
@@ -495,7 +489,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Text(
                           'Tamu bisa melihat laporan, tetapi nomor WhatsApp pelapor disembunyikan.',
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w400,
                             height: 1.45,
@@ -513,7 +507,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             Text(
                               'Belum punya akun? ',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w400,
                                 color: const Color(0xFF5B6E6B),
@@ -533,7 +527,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 padding: const EdgeInsets.symmetric(vertical: 4),
                                 child: Text(
                                   'Daftar',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
                                     color: const Color(0xFF1F7A6B), // Teal

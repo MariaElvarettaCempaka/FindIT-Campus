@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../core/app_typography.dart';
 import '../core/app_colors.dart';
 import '../core/app_dimens.dart';
 
@@ -38,15 +38,15 @@ class StatusChip extends StatelessWidget {
     final label = customLabel ?? (isLost ? 'Hilang' : 'Ditemukan');
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(AppDimens.radius99),
       ),
       child: Text(
         label,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 11,
+        style: AppTypography.style(
+          fontSize: 11.5,
           fontWeight: FontWeight.w700,
           color: textColor,
           height: 1.2,
@@ -85,7 +85,7 @@ class CategoryFilterChip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: textColor,

@@ -319,23 +319,46 @@ class ReportItemModel {
     };
   }
 
-  /// Konversi model ke Map kompatibel untuk UI FoundScreen
+  /// Konversi model ke Map kompatibel untuk UI FoundScreen & FoundDetailScreen
   Map<String, dynamic> toFoundItemMap() {
+    final fallbackStorageLabel = storageType == 'satpam'
+        ? 'Pos Satpam'
+        : (storageType == 'official' ? 'Layanan Kampus' : 'Dipegang Penemu');
+    final resolvedImages = images.isNotEmpty
+        ? images
+        : (imageUrl != null && imageUrl!.trim().isNotEmpty
+            ? [imageUrl!.trim()]
+            : (imageAsset != null && imageAsset!.trim().isNotEmpty
+                ? [imageAsset!.trim()]
+                : <String>[]));
+
     return {
       'id': id,
+      'userId': userId,
+      'isOwner': isOwner,
+      'isLost': isLost,
+      'status': status,
+      'statusLabel': status,
+      'isCompleted': isCompleted,
+      'resolvedDate': resolvedDate,
       'title': title,
       'category': category,
       'location': location,
       'campus': campus,
+      'campusLocationId': campusLocationId,
+      'date': date,
       'timeAgo': timeAgo,
+      'timeSession': timeSession,
       'storageType': storageType ?? 'satpam',
-      'storageLabel': storageLabel ?? (storageType == 'satpam' ? 'Pos Satpam' : 'Dipegang Penemu'),
+      'storageLabel': storageLabel ?? fallbackStorageLabel,
       'holderName': holderName ?? reporterName,
       'holderPhone': holderPhone ?? reporterPhone,
       'finderName': reporterName,
+      'reporterName': reporterName,
+      'reporterPhone': reporterPhone,
       'imageUrl': imageUrl,
       'imageAsset': imageAsset,
-      'images': images.isNotEmpty ? images : (imageUrl != null ? [imageUrl!] : []),
+      'images': resolvedImages,
       'snippet': description,
       'description': description,
       'claimRequirement': claimRequirement ?? 'Bawa kartu identitas mahasiswa / KTP asli.',

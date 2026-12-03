@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_dimens.dart';
+import '../../core/app_typography.dart';
 import '../../core/smooth_page_route.dart';
+import '../../widgets/apple_confirm_dialog.dart';
 import '../../widgets/floating_bottom_nav.dart';
 import '../../widgets/item_card.dart';
 import '../../widgets/status_chip.dart';
@@ -11,6 +14,23 @@ import '../post/post_report_screen.dart';
 import '../detail/detail_screen.dart';
 import '../../models/report_item_model.dart';
 import '../../services/report_service.dart';
+
+/// Normalizes and prepends a query into a user's recent search list,
+/// deduplicating case-insensitively and capping at [maxItems].
+List<String> mergeRecentSearchQuery(
+  List<String> existing,
+  String newQuery, {
+  int maxItems = 8,
+}) {
+  final trimmed = newQuery.trim();
+  if (trimmed.isEmpty) return List<String>.from(existing);
+  final lower = trimmed.toLowerCase();
+  final filtered = existing
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty && e.toLowerCase() != lower)
+      .toList();
+  return [trimmed, ...filtered].take(maxItems).toList();
+}
 
 /// Halaman Pencarian Interaktif (Figma Node 181:2536, 181:2559, & 181:2664).
 /// Menggabungkan 3 state visual dinamis:
@@ -36,36 +56,87 @@ class _SearchScreenState extends State<SearchScreen> {
   List<ReportItemModel> _searchResults = [];
   bool _isSearching = false;
   Timer? _debounceTimer;
-
-  final List<String> _suggestions = [
-    'dompet kulit hitam',
-    'dompet coklat kartu',
-    'dompet wanita panjang',
-  ];
-
-  final List<String> _recentSearches = [
-    'KTM SI',
-    'Kunci Honda',
-    'Charger Type C',
-  ];
+  List<String> _recentSearches = [];
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+      _recentSearchesSub;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController(text: widget.initialQuery ?? '');
     _searchController.addListener(_onSearchChanged);
+    _listenRecentSearches();
     if (widget.initialQuery != null && widget.initialQuery!.trim().isNotEmpty) {
-      _performSearch(widget.initialQuery!.trim());
+      final q = widget.initialQuery!.trim();
+      _performSearch(q);
+      _saveSearchQuery(q);
     }
   }
 
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _recentSearchesSub?.cancel();
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  void _listenRecentSearches() {
+    final uid = ReportService.currentUserId;
+    if (uid == null) return;
+    _recentSearchesSub = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .listen((snap) {
+      if (!mounted) return;
+      final raw = snap.data()?['recentSearches'];
+      final parsed = raw is List
+          ? raw
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .take(8)
+              .toList()
+          : <String>[];
+      setState(() => _recentSearches = parsed);
+    });
+  }
+
+  Future<void> _saveSearchQuery(String rawQuery) async {
+    final uid = ReportService.currentUserId;
+    final trimmed = rawQuery.trim();
+    if (uid == null || trimmed.length < 2) return;
+    final updated = mergeRecentSearchQuery(_recentSearches, trimmed);
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .set({'recentSearches': updated}, SetOptions(merge: true));
+    } catch (_) {
+      // Abaikan error jaringan agar pencarian tetap responsif
+    }
+  }
+
+  Future<void> _removeRecentSearch(String tag) async {
+    final uid = ReportService.currentUserId;
+    if (uid == null) return;
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'recentSearches': FieldValue.arrayRemove([tag]),
+      }, SetOptions(merge: true));
+    } catch (_) {}
+  }
+
+  Future<void> _clearRecentSearches() async {
+    final uid = ReportService.currentUserId;
+    if (uid == null) return;
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'recentSearches': <String>[],
+      }, SetOptions(merge: true));
+    } catch (_) {}
   }
 
   void _onSearchChanged() {
@@ -113,7 +184,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final isQueryEmpty = query.isEmpty;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF8F3), // AppColors.bgCanvas
+      backgroundColor: const Color(0xFFF5F1E8),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -178,12 +249,18 @@ class _SearchScreenState extends State<SearchScreen> {
                 } else if (index == 2) {
                   Navigator.pushReplacement(
                     context,
-                    SmoothPageRoute(child: const FoundScreen()),
+                    SmoothPageRoute(
+                      child: const FoundScreen(),
+                      isTabSwitch: true,
+                    ),
                   );
                 } else if (index == 3) {
                   Navigator.push(
                     context,
-                    SmoothPageRoute(child: const ProfileScreen()),
+                    SmoothPageRoute(
+                      child: const ProfileScreen(),
+                      isTabSwitch: true,
+                    ),
                   ).then((_) {
                     if (mounted) {
                       setState(() => _currentNavIndex = 1);
@@ -193,7 +270,9 @@ class _SearchScreenState extends State<SearchScreen> {
                   setState(() => _currentNavIndex = index);
                 }
               },
-              onPostTap: () {
+              onPostTap: () async {
+                if (!await requireLoginForReport(context)) return;
+                if (!context.mounted) return;
                 Navigator.push<Map<String, dynamic>>(
                   context,
                   SmoothPageRoute(
@@ -242,16 +321,16 @@ class _SearchScreenState extends State<SearchScreen> {
                 color: Colors.white,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: const Color(0xFFDEE8E2).withValues(alpha: 0.7),
-                  width: 1,
+                  color: const Color(0xFF12312E),
+                  width: 1.8,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF12312E).withValues(
-                      alpha: _isBackPressed ? 0.03 : 0.07,
-                    ),
-                    offset: const Offset(0, 3),
-                    blurRadius: 10,
+                    color: const Color(0xFF12312E),
+                    offset: _isBackPressed
+                        ? const Offset(1, 1)
+                        : const Offset(2, 3),
+                    blurRadius: 0,
                   ),
                 ],
               ),
@@ -273,22 +352,12 @@ class _SearchScreenState extends State<SearchScreen> {
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
             height: 48,
-            decoration: BoxDecoration(
+            decoration: AppDimens.brutalCard(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(99),
-              border: Border.all(
-                color: isFocused ? const Color(0xFF17695D) : const Color(0xFFDEE8E2),
-                width: isFocused ? 1.5 : 1.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: isFocused
-                      ? const Color(0xFF17695D).withValues(alpha: 0.14)
-                      : const Color(0xFF12312E).withValues(alpha: 0.04),
-                  offset: isFocused ? const Offset(0, 4) : const Offset(0, 2),
-                  blurRadius: isFocused ? 14 : 8,
-                ),
-              ],
+              radius: 99,
+              borderWidth: isFocused ? 2.0 : 1.8,
+              shadowOffset:
+                  isFocused ? const Offset(3, 4) : const Offset(2, 3),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -305,15 +374,17 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: TextField(
                     controller: _searchController,
                     focusNode: _searchFocusNode,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (val) => _saveSearchQuery(val),
                     textAlignVertical: TextAlignVertical.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: const Color(0xFF12312E),
                     ),
                     decoration: InputDecoration(
                       hintText: 'Cari barang yang hilang...',
-                      hintStyle: GoogleFonts.plusJakartaSans(
+                      hintStyle: AppTypography.style(
                         color: const Color(0xFF5E6E6A),
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
@@ -347,7 +418,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   // ===========================================================================
-  // 2. STATE 1: TYPING / SUGGESTIONS & RECENT (Figma Node 181:2536)
+  // 2. STATE 1: TYPING / SUGGESTIONS & RECENT (Live Firestore)
   // ===========================================================================
   Widget _buildTypingState() {
     return Column(
@@ -356,7 +427,7 @@ class _SearchScreenState extends State<SearchScreen> {
         // Saran pencarian Label
         Text(
           'Saran pencarian',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 14,
             fontWeight: FontWeight.bold,
             color: const Color(0xFF12312E),
@@ -364,124 +435,214 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         const SizedBox(height: 10),
 
-        // Suggestions Box
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: const Color(0xFFDEE8E2).withValues(alpha: 0.7),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF12312E).withValues(alpha: 0.04),
-                offset: const Offset(0, 4),
-                blurRadius: 12,
+        // Suggestions Box (Live laporan kehilangan aktif di Firestore)
+        StreamBuilder<List<ReportItemModel>>(
+          stream: ReportService.getReportsStream(isLost: true),
+          builder: (context, snapshot) {
+            final seen = <String>{};
+            final suggestions = <String>[];
+            for (final item in snapshot.data ?? const <ReportItemModel>[]) {
+              final title = item.title.trim();
+              if (title.isEmpty) continue;
+              if (seen.add(title.toLowerCase())) {
+                suggestions.add(title);
+                if (suggestions.length >= 4) break;
+              }
+            }
+
+            if (suggestions.isEmpty) {
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                decoration: AppDimens.brutalCard(
+                  color: Colors.white,
+                  radius: 20,
+                  borderWidth: 1.9,
+                  shadowOffset: const Offset(3, 4),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.manage_search_rounded,
+                      size: 18,
+                      color: Color(0xFF5E6E6A),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Ketik nama barang, lokasi, atau kategori untuk mulai mencari.',
+                        style: AppTypography.style(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF5E6E6A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            return Container(
+              decoration: AppDimens.brutalCard(
+                color: Colors.white,
+                radius: 20,
+                borderWidth: 1.9,
+                shadowOffset: const Offset(3, 4),
+              ),
+              child: Column(
+                children: List.generate(suggestions.length, (index) {
+                  final suggestion = suggestions[index];
+                  final isLast = index == suggestions.length - 1;
+
+                  return Column(
+                    children: [
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            _searchController.text = suggestion;
+                            _searchFocusNode.unfocus();
+                            _saveSearchQuery(suggestion);
+                          },
+                          borderRadius: BorderRadius.vertical(
+                            top: index == 0
+                                ? const Radius.circular(18)
+                                : Radius.zero,
+                            bottom: isLast
+                                ? const Radius.circular(18)
+                                : Radius.zero,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.search_rounded,
+                                  size: 16,
+                                  color: Color(0xFF5E6E6A),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    suggestion,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.style(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: const Color(0xFF12312E),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (!isLast)
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: Color(0xFFEFECE6),
+                          indent: 16,
+                          endIndent: 16,
+                        ),
+                    ],
+                  );
+                }),
+              ),
+            );
+          },
+        ),
+
+        if (_recentSearches.isNotEmpty) ...[
+          const SizedBox(height: 24),
+
+          // Pencarian terakhir Label + Hapus semua
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Pencarian terakhir',
+                style: AppTypography.style(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF12312E),
+                ),
+              ),
+              GestureDetector(
+                onTap: _clearRecentSearches,
+                child: Text(
+                  'Hapus semua',
+                  style: AppTypography.style(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF17695D),
+                  ),
+                ),
               ),
             ],
           ),
-          child: Column(
-            children: List.generate(_suggestions.length, (index) {
-              final suggestion = _suggestions[index];
-              final isLast = index == _suggestions.length - 1;
+          const SizedBox(height: 12),
 
-              return Column(
-                children: [
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
+          // Chips Pencarian Terakhir
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: _recentSearches.map((tag) {
+              return Container(
+                decoration: AppDimens.brutalCard(
+                  color: Colors.white,
+                  radius: 99,
+                  borderWidth: 1.6,
+                  shadowOffset: const Offset(2, 2.5),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
                       onTap: () {
-                        _searchController.text = suggestion;
+                        _searchController.text = tag;
                         _searchFocusNode.unfocus();
+                        _saveSearchQuery(tag);
                       },
-                      borderRadius: BorderRadius.vertical(
-                        top: index == 0 ? const Radius.circular(20) : Radius.zero,
-                        bottom: isLast ? const Radius.circular(20) : Radius.zero,
-                      ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.search_rounded,
-                              size: 16,
-                              color: Color(0xFF5E6E6A),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                suggestion,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: const Color(0xFF12312E),
-                                ),
-                              ),
-                            ),
-                          ],
+                        padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+                        child: Text(
+                          tag,
+                          style: AppTypography.style(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF12312E),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  if (!isLast)
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: Color(0xFFEFECE6),
-                      indent: 16,
-                      endIndent: 16,
+                    GestureDetector(
+                      onTap: () => _removeRecentSearch(tag),
+                      behavior: HitTestBehavior.opaque,
+                      child: const Padding(
+                        padding: EdgeInsets.fromLTRB(2, 8, 12, 8),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 14,
+                          color: Color(0xFF5E6E6A),
+                        ),
+                      ),
                     ),
-                ],
+                  ],
+                ),
               );
-            }),
+            }).toList(),
           ),
-        ),
-
-        const SizedBox(height: 24),
-
-        // Pencarian terakhir Label
-        Text(
-          'Pencarian terakhir',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFF12312E),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Chips Pencarian Terakhir
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _recentSearches.map((tag) {
-            return GestureDetector(
-              onTap: () {
-                _searchController.text = tag;
-                _searchFocusNode.unfocus();
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFE9DF),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  tag,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF12312E),
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
+        ],
       ],
     );
   }
@@ -508,7 +669,7 @@ class _SearchScreenState extends State<SearchScreen> {
         // Counter Hasil
         Text(
           '${results.length} hasil ditemukan untuk "$query"',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppTypography.style(
             fontSize: 13,
             fontWeight: FontWeight.w500,
             color: const Color(0xFF5E6E6A),
@@ -572,7 +733,7 @@ class _SearchScreenState extends State<SearchScreen> {
             const SizedBox(height: 16),
             Text(
               'Tidak ditemukan',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF12312E),
@@ -582,7 +743,7 @@ class _SearchScreenState extends State<SearchScreen> {
             Text(
               'Tidak ada laporan yang cocok dengan kata kunci.\nCoba periksa ejaan atau gunakan kata kunci lain.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: const Color(0xFF5E6E6A),
@@ -596,13 +757,15 @@ class _SearchScreenState extends State<SearchScreen> {
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                decoration: BoxDecoration(
+                decoration: AppDimens.brutalCard(
                   color: const Color(0xFFEFE9DF),
-                  borderRadius: BorderRadius.circular(99),
+                  radius: 99,
+                  borderWidth: 1.8,
+                  shadowOffset: const Offset(2, 3),
                 ),
                 child: Text(
                   'Kembali ke Beranda',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF12312E),

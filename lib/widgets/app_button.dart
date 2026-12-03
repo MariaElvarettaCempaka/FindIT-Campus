@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../core/app_typography.dart';
 import '../core/app_colors.dart';
 import '../core/app_dimens.dart';
 
@@ -131,7 +131,7 @@ class AppButton extends StatelessWidget {
                   ],
                   Text(
                     label,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: fontSize,
                       fontWeight: FontWeight.w700,
                       color: fgColor,

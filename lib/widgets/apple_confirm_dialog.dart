@@ -1,8 +1,41 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../core/app_typography.dart';
 
 import '../core/app_colors.dart';
+import '../core/smooth_page_route.dart';
+import '../screens/auth/login_screen.dart';
+import '../services/auth_service.dart';
+
+/// Memastikan pengguna sudah login sebelum mengakses form Buat Laporan (Opsi A).
+/// Jika masih Mode Tamu / belum login, tampilkan dialog bergaya Apple yang
+/// mengarahkan pengguna untuk masuk atau mendaftar terlebih dahulu.
+Future<bool> requireLoginForReport(BuildContext context) async {
+  if (AuthService.instance.isLoggedIn) {
+    return true;
+  }
+
+  final shouldLogin = await showAppleConfirmDialog(
+    context: context,
+    title: 'Masuk untuk Buat Laporan',
+    message:
+        'Silakan masuk atau daftar akun UNESA terlebih dahulu sebelum membuat laporan agar kamu dapat dihubungi saat serah terima barang.',
+    confirmText: 'Masuk / Daftar',
+    icon: Icons.lock_person_rounded,
+    iconColor: const Color(0xFF1F7A6D),
+    iconBgColor: const Color(0xFFE8F5F1),
+    confirmButtonColor: const Color(0xFF1F7A6D),
+  );
+
+  if (shouldLogin == true && context.mounted) {
+    Navigator.push(
+      context,
+      SmoothPageRoute(child: const LoginScreen()),
+    );
+  }
+
+  return false;
+}
 
 /// Dialog Konfirmasi Bergaya Apple (/apple-design & /charles-ux-animation).
 ///
@@ -99,7 +132,7 @@ Future<bool?> showAppleConfirmDialog({
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: isDestructive ? const Color(0xFFDC2626) : AppColors.green950,
@@ -112,7 +145,7 @@ Future<bool?> showAppleConfirmDialog({
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 13.5,
                         height: 1.45,
                         color: AppColors.slate600,
@@ -198,7 +231,7 @@ class _AppleDialogActionsRowState extends State<_AppleDialogActionsRow> {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     'Batal',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: AppColors.slate700,
@@ -243,7 +276,7 @@ class _AppleDialogActionsRowState extends State<_AppleDialogActionsRow> {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     widget.confirmText,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,

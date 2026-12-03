@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../core/app_dimens.dart';
+import '../../../core/app_typography.dart';
 
 /// Halaman 11 · Popup Logout (Figma Node 181:2320).
 /// Desain dialog modal persis sesuai Figma:
@@ -33,16 +34,11 @@ class _LogoutDialogState extends State<_LogoutDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 32),
       child: Container(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(30),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF12312E).withValues(alpha: 0.35),
-              blurRadius: 30,
-              offset: const Offset(0, 24),
-            ),
-          ],
+        decoration: AppDimens.brutalCard(
+          color: const Color(0xFFFBF8F3),
+          radius: 26,
+          borderWidth: 2.0,
+          shadowOffset: const Offset(4, 5),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -51,9 +47,10 @@ class _LogoutDialogState extends State<_LogoutDialog> {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFD9CC), // Peach
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFD9CC), // Peach
                 shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFF12312E), width: 1.8),
               ),
               child: const Center(
                 child: Icon(
@@ -69,7 +66,7 @@ class _LogoutDialogState extends State<_LogoutDialog> {
             Text(
               'Keluar dari akun?',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 21,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF12312E),
@@ -82,7 +79,7 @@ class _LogoutDialogState extends State<_LogoutDialog> {
             Text(
               'Kamu perlu masuk lagi untuk membuat laporan atau menghubungi pelapor lewat WhatsApp.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w400,
                 color: const Color(0xFF5B6E6B),
@@ -108,14 +105,16 @@ class _LogoutDialogState extends State<_LogoutDialog> {
                       duration: const Duration(milliseconds: 100),
                       child: Container(
                         height: 52,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEDE8DF),
-                          borderRadius: BorderRadius.circular(26),
+                        decoration: AppDimens.brutalCard(
+                          color: Colors.white,
+                          radius: 26,
+                          borderWidth: 1.8,
+                          shadowOffset: const Offset(2, 3),
                         ),
                         child: Center(
                           child: Text(
                             'Batal',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: const Color(0xFF12312E),
@@ -143,14 +142,16 @@ class _LogoutDialogState extends State<_LogoutDialog> {
                       duration: const Duration(milliseconds: 100),
                       child: Container(
                         height: 52,
-                        decoration: BoxDecoration(
+                        decoration: AppDimens.brutalCard(
                           color: const Color(0xFFC8431F),
-                          borderRadius: BorderRadius.circular(26),
+                          radius: 26,
+                          borderWidth: 1.8,
+                          shadowOffset: const Offset(2, 3),
                         ),
                         child: Center(
                           child: Text(
                             'Ya, keluar',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,

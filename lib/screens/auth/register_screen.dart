@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/app_toast_stack.dart';
 import '../home/home_screen.dart';
 
 /// Screen 7: Register (Buat Akun Baru)
@@ -15,6 +16,7 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _nicknameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
@@ -33,6 +35,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _nicknameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _phoneController.dispose();
@@ -41,6 +44,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _handleRegister() async {
     final name = _nameController.text.trim();
+    final nickname = _nicknameController.text.trim();
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     final phone = _phoneController.text.trim();
@@ -49,7 +53,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _generalError = null;
     });
 
-    if (name.isEmpty || email.isEmpty || password.isEmpty || phone.isEmpty) {
+    if (name.isEmpty ||
+        nickname.isEmpty ||
+        email.isEmpty ||
+        password.isEmpty ||
+        phone.isEmpty) {
       setState(() {
         _generalError = 'Semua data wajib diisi.';
       });
@@ -77,6 +85,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await AuthService.instance.register(
         nama: name,
+        namaPanggilan: nickname,
         email: email,
         password: password,
         whatsapp: phone.startsWith('0') ? phone.substring(1) : phone,
@@ -84,12 +93,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Akun berhasil dibuat! Selamat datang di FindIt Campus.'),
-          backgroundColor: Color(0xFF1F7A6D),
-          behavior: SnackBarBehavior.floating,
-        ),
+      // Notifikasi Stack Toast elegan di pojok kanan atas
+      AppToast.success(
+        context,
+        title: 'Akun Berhasil Dibuat!',
+        message: 'Selamat datang di FindIT Campus, $nickname. Akunmu siap digunakan.',
       );
 
       // Navigasi ke Beranda
@@ -100,7 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } catch (e) {
       setState(() {
-        _generalError = 'Gagal mendaftar: Periksa kembali data kamu.';
+        _generalError = e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
       if (mounted) {
@@ -133,43 +141,81 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // 1. Back Button Bulat 44x44
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => Navigator.pop(context),
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFFD3E0DA),
-                                width: 1.5,
+                        // 1. Header Bar: Back Button + Logo Resmi FindIT Campus
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => Navigator.pop(context),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(0xFFD3E0DA),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF12312E).withValues(alpha: 0.06),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: 20,
+                                    color: Color(0xFF12312E),
+                                  ),
+                                ),
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF12312E).withValues(alpha: 0.06),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: Image.asset(
+                                    'assets/images/logo_findit.png',
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                RichText(
+                                  text: TextSpan(
+                                    style: AppTypography.style(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.2,
+                                    ),
+                                    children: const [
+                                      TextSpan(
+                                        text: 'FindIT',
+                                        style: TextStyle(color: Color(0xFF12312E)),
+                                      ),
+                                      TextSpan(
+                                        text: ' Campus',
+                                        style: TextStyle(color: Color(0xFF1F7A6D)),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.arrow_back_rounded,
-                                size: 20,
-                                color: Color(0xFF12312E),
-                              ),
-                            ),
-                          ),
+                          ],
                         ),
                         const SizedBox(height: 20),
 
                         // 2. Judul & Subjudul
                         Text(
                           'Buat akun baru',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
@@ -180,7 +226,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(height: 6),
                         Text(
                           'Daftar untuk mulai melaporkan dan melacak barang di kampus.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
                             height: 1.45,
@@ -213,7 +259,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 Expanded(
                                   child: Text(
                                     _generalError!,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                       color: const Color(0xFFC8431F),
@@ -229,7 +275,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // 3. Field: Nama Lengkap
                         Text(
                           'Nama lengkap',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -258,14 +304,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               Expanded(
                                 child: TextField(
                                   controller: _nameController,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  textCapitalization: TextCapitalization.words,
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
-                                    hintText: 'Rani Putri',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintText: 'Rani Putri Maharani',
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -286,12 +333,90 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
+
+                        // 3b. Field: Nama Panggilan (Grup Identitas Rapat)
+                        Text(
+                          'Nama panggilan',
+                          style: AppTypography.style(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF12312E),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                              color: const Color(0xFFD3E0DA),
+                              width: 1.5,
+                            ),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.badge_outlined,
+                                size: 20,
+                                color: Color(0xFF5B6E6B),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextField(
+                                  controller: _nicknameController,
+                                  textCapitalization: TextCapitalization.words,
+                                  inputFormatters: [
+                                    LengthLimitingTextInputFormatter(20),
+                                  ],
+                                  style: AppTypography.style(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF12312E),
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'Contoh: Rani',
+                                    hintStyle: AppTypography.style(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                      color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
+                                    ),
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    errorBorder: InputBorder.none,
+                                    focusedErrorBorder: InputBorder.none,
+                                    disabledBorder: InputBorder.none,
+                                    filled: false,
+                                    fillColor: Colors.transparent,
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 12),
+                          child: Text(
+                            'Dipakai untuk sapaan di beranda, misal: Halo, Rani.',
+                            style: AppTypography.style(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w400,
+                              color: const Color(0xFF5B6E6B),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
 
                         // 4. Field: Email
                         Text(
                           'Email',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -327,14 +452,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 child: TextField(
                                   controller: _emailController,
                                   keyboardType: TextInputType.emailAddress,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'nama@email.com',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -367,7 +492,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             padding: const EdgeInsets.only(left: 12),
                             child: Text(
                               'Format email belum lengkap, contoh: nama@email.com',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: const Color(0xFFC8431F),
@@ -380,7 +505,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // 5. Field: Password
                         Text(
                           'Password',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -416,14 +541,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 child: TextField(
                                   controller: _passwordController,
                                   obscureText: _obscurePassword,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: 'Minimal 8 karakter',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -468,7 +593,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             padding: const EdgeInsets.only(left: 12),
                             child: Text(
                               'Minimal 8 karakter',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: const Color(0xFFC8431F),
@@ -481,7 +606,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         // 6. Field: Nomor WhatsApp (Split Row: +62 Pill + Input Pill)
                         Text(
                           'Nomor WhatsApp',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF12312E),
@@ -505,7 +630,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               alignment: Alignment.center,
                               child: Text(
                                 '+62',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   color: const Color(0xFF12312E),
@@ -534,14 +659,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   inputFormatters: [
                                     FilteringTextInputFormatter.digitsOnly,
                                   ],
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFF12312E),
                                   ),
                                   decoration: InputDecoration(
                                     hintText: '812 3456 7890',
-                                    hintStyle: GoogleFonts.plusJakartaSans(
+                                    hintStyle: AppTypography.style(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                       color: const Color(0xFF5B6E6B).withValues(alpha: 0.6),
@@ -567,7 +692,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           padding: const EdgeInsets.only(left: 12),
                           child: Text(
                             'Nomor hanya terlihat oleh pengguna terdaftar saat serah terima.',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
                               color: const Color(0xFF5B6E6B),
@@ -602,7 +727,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   )
                                 : Text(
                                     'Daftar',
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppTypography.style(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -620,7 +745,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           children: [
                             Text(
                               'Sudah punya akun? ',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w400,
                                 color: const Color(0xFF5B6E6B),
@@ -633,7 +758,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 padding: const EdgeInsets.symmetric(vertical: 4),
                                 child: Text(
                                   'Masuk',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
                                     color: const Color(0xFF1F7A6B),

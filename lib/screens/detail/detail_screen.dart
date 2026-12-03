@@ -1,14 +1,16 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/app_dimens.dart';
 import '../../core/campus_locations.dart';
 import '../../models/report_item_model.dart';
+import '../../services/report_service.dart';
 import '../../widgets/app_toast_stack.dart';
 import '../../widgets/apple_confirm_dialog.dart';
+import '../../widgets/report_image.dart';
 import '../../widgets/status_chip.dart';
 
 /// Halaman Detail Laporan Barang Hilang (FindIT Campus - Apple Design & Taste Refined).
@@ -63,6 +65,7 @@ class DetailScreen extends StatefulWidget {
 
 class _DetailScreenState extends State<DetailScreen> {
   late ReportItemModel _item;
+  int _activePhotoIndex = 0;
 
   // State animasi taktil (/charles-ux-animation)
   bool _isBackPressed = false;
@@ -71,6 +74,7 @@ class _DetailScreenState extends State<DetailScreen> {
   bool _isReopenPressed = false;
   bool _isEditPressed = false;
   bool _isDeletePressed = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -109,7 +113,22 @@ class _DetailScreenState extends State<DetailScreen> {
     return number;
   }
 
+  List<String> get _galleryImages {
+    if (_item.images.isNotEmpty) {
+      return _item.images.where((s) => s.trim().isNotEmpty).toList();
+    }
+    if (_item.imageUrl != null && _item.imageUrl!.trim().isNotEmpty) {
+      return [_item.imageUrl!.trim()];
+    }
+    if (_item.imageAsset != null && _item.imageAsset!.trim().isNotEmpty) {
+      return [_item.imageAsset!.trim()];
+    }
+    return const [];
+  }
+
   void _openImageFullscreen() {
+    final gallery = _galleryImages;
+    final pageCtrl = PageController(initialPage: _activePhotoIndex);
     showDialog(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.92),
@@ -117,13 +136,32 @@ class _DetailScreenState extends State<DetailScreen> {
         backgroundColor: Colors.transparent,
         child: Stack(
           children: [
-            Center(
-              child: InteractiveViewer(
-                minScale: 0.8,
-                maxScale: 4.0,
-                child: _buildImageWidget(fit: BoxFit.contain),
+            if (gallery.isEmpty)
+              Center(
+                child: InteractiveViewer(
+                  minScale: 0.8,
+                  maxScale: 4.0,
+                  child: _buildGracefulPhotoPlaceholder(),
+                ),
+              )
+            else
+              PageView.builder(
+                controller: pageCtrl,
+                itemCount: gallery.length,
+                itemBuilder: (context, idx) {
+                  return Center(
+                    child: InteractiveViewer(
+                      minScale: 0.8,
+                      maxScale: 4.0,
+                      child: ReportImage(
+                        source: gallery[idx],
+                        fit: BoxFit.contain,
+                        fallbackBuilder: _buildGracefulPhotoPlaceholder,
+                      ),
+                    ),
+                  );
+                },
               ),
-            ),
             Positioned(
               top: MediaQuery.of(context).padding.top + 16,
               right: 16,
@@ -144,29 +182,26 @@ class _DetailScreenState extends State<DetailScreen> {
           ],
         ),
       ),
-    );
+    ).then((_) => pageCtrl.dispose());
   }
 
   Widget _buildImageWidget({BoxFit fit = BoxFit.cover}) {
-    if (_item.imageUrl != null && _item.imageUrl!.trim().isNotEmpty) {
-      return Image.network(
-        _item.imageUrl!,
-        fit: fit,
-        errorBuilder: (_, _, _) => _buildGracefulPhotoPlaceholder(),
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-          return const Center(child: CircularProgressIndicator(color: AppColors.teal600));
-        },
-      );
+    final gallery = _galleryImages;
+    if (gallery.isEmpty) {
+      return _buildGracefulPhotoPlaceholder();
     }
-    if (_item.imageAsset != null && _item.imageAsset!.trim().isNotEmpty) {
-      return Image.asset(
-        _item.imageAsset!,
-        fit: fit,
-        errorBuilder: (_, _, _) => _buildGracefulPhotoPlaceholder(),
-      );
-    }
-    return _buildGracefulPhotoPlaceholder();
+    return PageView.builder(
+      itemCount: gallery.length,
+      onPageChanged: (idx) => setState(() => _activePhotoIndex = idx),
+      itemBuilder: (context, idx) {
+        return ReportImage(
+          source: gallery[idx],
+          fit: fit,
+          width: double.infinity,
+          fallbackBuilder: _buildGracefulPhotoPlaceholder,
+        );
+      },
+    );
   }
 
   /// Placeholder foto elegan bernuansa Apple (Anti-UI-Slop / UI-Taste).
@@ -212,7 +247,7 @@ class _DetailScreenState extends State<DetailScreen> {
             const SizedBox(height: 12),
             Text(
               'Foto Tidak Disertakan',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
@@ -221,7 +256,7 @@ class _DetailScreenState extends State<DetailScreen> {
             const SizedBox(height: 3),
             Text(
               'Ciri barang dapat dicocokkan melalui deskripsi fisik',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 11.5,
                 color: AppColors.textSecondary,
               ),
@@ -285,7 +320,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     children: [
                       Text(
                         'Hubungi via WhatsApp',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: AppColors.green950,
@@ -293,7 +328,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       ),
                       Text(
                         'Konfirmasi penemuan barang kepada pelapor',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppTypography.style(
                           fontSize: 12.5,
                           color: AppColors.textSecondary,
                         ),
@@ -317,7 +352,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 children: [
                   Text(
                     'Penerima: ${_item.reporterName} (${_item.reporterRole})',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: AppColors.green950,
@@ -326,7 +361,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Nomor WhatsApp: +$number',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 13,
                       color: AppColors.teal700,
                       fontWeight: FontWeight.w600,
@@ -344,7 +379,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 icon: const Icon(Icons.chat_rounded, color: Colors.white, size: 20),
                 label: Text(
                   'Buka Aplikasi WhatsApp',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -364,7 +399,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 onPressed: () => Navigator.pop(sheetContext, false),
                 child: Text(
                   'Batal',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppTypography.style(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.slate700,
@@ -378,6 +413,7 @@ class _DetailScreenState extends State<DetailScreen> {
     );
 
     if (confirmed == true) {
+      ReportService.incrementResponseCount(_item.id);
       final message = Uri.encodeComponent(
         'Halo ${_item.reporterName}, saya melihat laporan kehilangan barang "${_item.title}" di FindIT Campus. Saya menemukan barang serupa dan ingin mencocokkannya.',
       );
@@ -404,6 +440,7 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _markAsCompleted() async {
+    if (_isSubmitting) return;
     final confirmed = await showAppleConfirmDialog(
       context: context,
       title: 'Tandai Laporan Selesai?',
@@ -414,20 +451,35 @@ class _DetailScreenState extends State<DetailScreen> {
       iconBgColor: AppColors.mint200,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await ReportService.updateReportStatus(_item.id, 'Selesai');
+      if (!mounted) return;
       setState(() {
+        _isSubmitting = false;
         _item.status = 'Selesai';
         _item.resolvedDate = 'Hari ini';
       });
       AppToast.success(
         context,
-        title: 'Laporan Selesai 🎉',
+        title: 'Laporan Selesai',
         message: 'Status "${_item.title}" berhasil diubah menjadi Selesai.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      AppToast.error(
+        context,
+        title: 'Gagal Mengubah Status',
+        message: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }
 
   Future<void> _reopenReport() async {
+    if (_isSubmitting) return;
     final confirmed = await showAppleConfirmDialog(
       context: context,
       title: 'Buka Kembali Laporan?',
@@ -438,15 +490,29 @@ class _DetailScreenState extends State<DetailScreen> {
       iconBgColor: const Color(0xFFE8F5F2),
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await ReportService.updateReportStatus(_item.id, 'Dalam Proses');
+      if (!mounted) return;
       setState(() {
+        _isSubmitting = false;
         _item.status = 'Dalam Proses';
         _item.resolvedDate = null;
       });
       AppToast.success(
         context,
-        title: 'Laporan Dibuka Kembali 🔄',
+        title: 'Laporan Dibuka Kembali',
         message: 'Status "${_item.title}" berhasil diubah kembali menjadi Dalam Proses.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      AppToast.error(
+        context,
+        title: 'Gagal Membuka Laporan',
+        message: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }
@@ -532,7 +598,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           Expanded(
                             child: Text(
                               'Edit Laporan Barang Hilang',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.green950,
@@ -557,7 +623,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             // 1. Nama Barang
                             Text(
                               'Nama Barang',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -577,7 +643,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             // 2. Kategori Barang
                             Text(
                               'Kategori Barang',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -603,7 +669,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                     ),
                                     child: Text(
                                       cat,
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: AppTypography.style(
                                         fontSize: 12,
                                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                                         color: isSelected ? Colors.white : AppColors.textPrimary,
@@ -621,7 +687,7 @@ class _DetailScreenState extends State<DetailScreen> {
                               children: [
                                 Text(
                                   'Kampus Terakhir Terlihat',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.textPrimary,
@@ -639,7 +705,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                         ),
                                         child: Text(
                                           'Ketintang',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
                                             color: selectedCampus == 'Ketintang' ? Colors.white : AppColors.textSecondary,
@@ -658,7 +724,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                         ),
                                         child: Text(
                                           'Lidah Wetan',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
                                             color: selectedCampus == 'Lidah Wetan' ? Colors.white : AppColors.textSecondary,
@@ -675,7 +741,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             // 4. Input Lokasi Kejadian dengan Smart Autocomplete & Rekomendasi Kata Kunci
                             Text(
                               'Lokasi Terakhir Terlihat',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -757,7 +823,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                             const SizedBox(width: 6),
                                             Text(
                                               'Rekomendasi Pintar Area Kampus UNESA',
-                                              style: GoogleFonts.plusJakartaSans(
+                                              style: AppTypography.style(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w700,
                                                 color: AppColors.teal600,
@@ -806,7 +872,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                                       children: [
                                                         Text(
                                                           loc.name,
-                                                          style: GoogleFonts.plusJakartaSans(
+                                                          style: AppTypography.style(
                                                             fontSize: 12.5,
                                                             fontWeight: FontWeight.w700,
                                                             color: AppColors.green950,
@@ -815,7 +881,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                                         const SizedBox(height: 1.5),
                                                         Text(
                                                           '${loc.area} • UNESA ${loc.campus}',
-                                                          style: GoogleFonts.plusJakartaSans(
+                                                          style: AppTypography.style(
                                                             fontSize: 11,
                                                             color: AppColors.slate600,
                                                           ),
@@ -836,7 +902,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                                     ),
                                                     child: Text(
                                                       loc.campus,
-                                                      style: GoogleFonts.plusJakartaSans(
+                                                      style: AppTypography.style(
                                                         fontSize: 10,
                                                         fontWeight: FontWeight.w700,
                                                         color: isKet ? AppColors.teal600 : AppColors.coral500,
@@ -868,7 +934,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                 const SizedBox(width: 5),
                                 Text(
                                   'Rekomendasi Kata Kunci UNESA $selectedCampus:',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.slate700,
@@ -904,7 +970,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                         const SizedBox(width: 4),
                                         Text(
                                           loc.name,
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: AppTypography.style(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w600,
                                             color: AppColors.textPrimary,
@@ -921,7 +987,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             // 5. Perkiraan Sesi Waktu Kejadian
                             Text(
                               'Perkiraan Waktu Kejadian',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -950,7 +1016,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                     ),
                                     child: Text(
                                       session,
-                                      style: GoogleFonts.plusJakartaSans(
+                                      style: AppTypography.style(
                                         fontSize: 11.5,
                                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                         color: isSelected ? AppColors.teal700 : AppColors.textSecondary,
@@ -965,7 +1031,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             // 6. Nomor Kontak WhatsApp Pelapor
                             Text(
                               'Nomor WhatsApp Pelapor',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -987,7 +1053,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             // 7. Deskripsi Detail
                             Text(
                               'Deskripsi Detail & Ciri Khusus',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -1010,23 +1076,64 @@ class _DetailScreenState extends State<DetailScreen> {
                               width: double.infinity,
                               height: 50,
                               child: ElevatedButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _item = _item.copyWith(
-                                      title: titleCtrl.text.trim(),
-                                      category: selectedCategory,
-                                      location: locCtrl.text.trim(),
-                                      description: descCtrl.text.trim(),
-                                      reporterPhone: phoneCtrl.text.trim(),
-                                    );
-                                  });
-                                  Navigator.pop(editCtx);
-                                  AppToast.success(
-                                    context,
-                                    title: 'Laporan Diperbarui',
-                                    message: 'Perubahan pada laporan kehilangan berhasil disimpan.',
-                                  );
-                                },
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () async {
+                                        final newTitle = titleCtrl.text.trim();
+                                        final newLoc = locCtrl.text.trim();
+                                        final newDesc = descCtrl.text.trim();
+                                        final newPhone = phoneCtrl.text.trim();
+
+                                        if (newTitle.isEmpty || newLoc.isEmpty || newDesc.isEmpty) {
+                                          AppToast.warning(
+                                            context,
+                                            title: 'Kolom Belum Lengkap',
+                                            message: 'Judul, lokasi, dan deskripsi barang wajib diisi.',
+                                          );
+                                          return;
+                                        }
+
+                                        setSheetState(() => _isSubmitting = true);
+                                        try {
+                                          await ReportService.updateReport(_item.id, {
+                                            'title': newTitle,
+                                            'category': selectedCategory,
+                                            'location': newLoc,
+                                            'campus': selectedCampus,
+                                            'description': newDesc,
+                                            'reporterPhone': newPhone,
+                                            'timeSession': ?selectedTimeSession,
+                                          });
+                                          if (!mounted) return;
+                                          setState(() {
+                                            _isSubmitting = false;
+                                            _item = _item.copyWith(
+                                              title: newTitle,
+                                              category: selectedCategory,
+                                              location: newLoc,
+                                              campus: selectedCampus,
+                                              description: newDesc,
+                                              reporterPhone: newPhone,
+                                              timeSession: selectedTimeSession ?? _item.timeSession,
+                                            );
+                                          });
+                                          if (editCtx.mounted) Navigator.pop(editCtx);
+                                          AppToast.success(
+                                            this.context,
+                                            title: 'Laporan Diperbarui',
+                                            message: 'Perubahan pada laporan kehilangan berhasil disimpan.',
+                                          );
+                                        } catch (e) {
+                                          if (mounted) {
+                                            setSheetState(() => _isSubmitting = false);
+                                            AppToast.error(
+                                              this.context,
+                                              title: 'Gagal Menyimpan',
+                                              message: e.toString().replaceFirst('Exception: ', ''),
+                                            );
+                                          }
+                                        }
+                                      },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.teal600,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -1034,7 +1141,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                 ),
                                 child: Text(
                                   'Simpan Perubahan',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
@@ -1057,6 +1164,7 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _deleteReport() async {
+    if (_isSubmitting) return;
     final confirmed = await showAppleConfirmDialog(
       context: context,
       title: 'Hapus Laporan?',
@@ -1068,12 +1176,26 @@ class _DetailScreenState extends State<DetailScreen> {
       isDestructive: true,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await ReportService.deleteReport(_item.id);
+      if (!mounted) return;
+      final deletedTitle = _item.title;
       Navigator.pop(context, 'deleted');
       AppToast.info(
         context,
         title: 'Laporan Dihapus',
-        message: 'Laporan "${_item.title}" berhasil dihapus.',
+        message: 'Laporan "$deletedTitle" berhasil dihapus.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      AppToast.error(
+        context,
+        title: 'Gagal Menghapus',
+        message: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }
@@ -1110,7 +1232,7 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
           title: Text(
             'Detail Laporan',
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: AppColors.green950,
@@ -1182,7 +1304,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                 const SizedBox(width: 5),
                                 Text(
                                   _item.status,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppTypography.style(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
                                     color: isCompleted ? AppColors.teal700 : AppColors.rust800,
@@ -1194,6 +1316,27 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                       ),
                     ),
+                    // Counter Pill Multi-Foto (jika lebih dari 1 foto)
+                    if (_galleryImages.length > 1)
+                      Positioned(
+                        left: 14,
+                        bottom: 14,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.60),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '${_activePhotoIndex + 1}/${_galleryImages.length}',
+                            style: AppTypography.style(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
                     // Icon Zoom Taktil di Kanan Bawah
                     Positioned(
                       right: 14,
@@ -1237,7 +1380,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(width: 5),
                     Text(
                       'Laporan Anda Sendiri',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: AppColors.teal700,
@@ -1250,7 +1393,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
             Text(
               _item.title,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
@@ -1261,6 +1404,7 @@ class _DetailScreenState extends State<DetailScreen> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 // Chip Status Hilang (Resmi Figma Fondasi)
                 const StatusChip.lost(),
@@ -1274,10 +1418,11 @@ class _DetailScreenState extends State<DetailScreen> {
                   ),
                   child: Text(
                     _item.category,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: AppColors.green950,
+                      height: 1.2,
                     ),
                   ),
                 ),
@@ -1290,14 +1435,14 @@ class _DetailScreenState extends State<DetailScreen> {
                 const SizedBox(width: 6),
                 Text(
                   _item.timeAgo,
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary),
+                  style: AppTypography.style(fontSize: 12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(width: 14),
                 const Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.textPlaceholder),
                 const SizedBox(width: 6),
                 Text(
                   _item.date,
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary),
+                  style: AppTypography.style(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ],
             ),
@@ -1322,7 +1467,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         const SizedBox(width: 8),
                         Text(
                           'Laporan Selesai',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: AppColors.teal700,
@@ -1333,7 +1478,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 6),
                     Text(
                       'Barang telah berhasil ditemukan dan kembali kepada pemiliknya.',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 12.5,
                         color: AppColors.green950,
                       ),
@@ -1351,7 +1496,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 children: [
                   Text(
                     'Informasi Barang',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
@@ -1386,7 +1531,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     backgroundColor: AppColors.peach200,
                     child: Text(
                       _item.reporterName.isNotEmpty ? _item.reporterName[0].toUpperCase() : 'U',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: AppColors.rust900,
@@ -1400,7 +1545,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       children: [
                         Text(
                           'Dilaporkan oleh',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 11.5,
                             color: AppColors.textSecondary,
                           ),
@@ -1410,7 +1555,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           children: [
                             Text(
                               _item.reporterName,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppTypography.style(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.textPrimary,
@@ -1426,7 +1571,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                         Text(
                           _item.reporterRole,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 12.5,
                             color: AppColors.textSecondary,
                           ),
@@ -1459,7 +1604,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       children: [
                         Text(
                           'Panduan Keamanan UNESA',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF9A3412),
@@ -1468,7 +1613,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         const SizedBox(height: 4),
                         Text(
                           'Lakukan serah terima barang di area ber-CCTV seperti Pos Satpam atau Lobby Gedung. Jangan pernah mentransfer uang tebusan secara daring.',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 12,
                             height: 1.45,
                             color: const Color(0xFF7C2D12),
@@ -1489,7 +1634,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 children: [
                   Text(
                     'Informasi Laporan',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppTypography.style(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
@@ -1546,7 +1691,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         const SizedBox(width: 8),
                         Text(
                           'Hubungi via WhatsApp',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -1594,7 +1739,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           const SizedBox(width: 8),
                           Text(
                             'Tandai Selesai',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -1641,7 +1786,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           const SizedBox(width: 8),
                           Text(
                             'Buka Kembali Laporan',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppTypography.style(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: AppColors.teal600,
@@ -1681,7 +1826,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         const SizedBox(width: 8),
                         Text(
                           'Edit Laporan',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.teal600,
@@ -1720,7 +1865,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         const SizedBox(width: 8),
                         Text(
                           'Hapus Laporan',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppTypography.style(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.rust800,
@@ -1769,7 +1914,7 @@ class _DetailScreenState extends State<DetailScreen> {
             children: [
               Text(
                 label,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 11.5,
                   color: AppColors.textSecondary,
                 ),
@@ -1777,7 +1922,7 @@ class _DetailScreenState extends State<DetailScreen> {
               const SizedBox(height: 3),
               Text(
                 value,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
@@ -1799,7 +1944,7 @@ class _DetailScreenState extends State<DetailScreen> {
           const SizedBox(height: 6),
           Text(
             value,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 13,
               fontWeight: FontWeight.w800,
               color: AppColors.textPrimary,
@@ -1808,7 +1953,7 @@ class _DetailScreenState extends State<DetailScreen> {
           const SizedBox(height: 2),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 11,
               color: AppColors.textSecondary,
             ),

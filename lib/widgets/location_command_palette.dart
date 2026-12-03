@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../core/app_dimens.dart';
+import '../core/app_typography.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../services/location_service.dart';
 
 /// Item model lokasi kampus
 class CampusLocationItem {
@@ -42,10 +44,28 @@ class CampusLocationItem {
   }
 }
 
-/// Tampilkan Command Palette Modal (Mobile-First Apple Spotlight Style)
+/// Returns true if a Firestore report map should be counted for [filterIsLost].
+/// Completed/resolved reports are always excluded.
+bool shouldCountReportForLocation(
+  Map<String, dynamic> data, {
+  bool? filterIsLost,
+}) {
+  final status = (data['status']?.toString() ?? '').toLowerCase();
+  if (status == 'resolved' ||
+      status == 'selesai' ||
+      status == 'ditemukan_selesai') {
+    return false;
+  }
+  if (filterIsLost == null) return true;
+  final isLost = data['isLost'] as bool? ?? data['islost'] as bool? ?? true;
+  return isLost == filterIsLost;
+}
+
+/// Tampilkan Command Palette Modal (Neo-Brutalist Spotlight Style)
 Future<String?> showLocationCommandPalette(
   BuildContext context, {
   required String currentLocation,
+  bool? filterIsLost,
 }) {
   return showGeneralDialog<String>(
     context: context,
@@ -54,7 +74,10 @@ Future<String?> showLocationCommandPalette(
     barrierColor: Colors.black.withValues(alpha: 0.54),
     transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (context, anim1, anim2) {
-      return LocationCommandPalette(currentLocation: currentLocation);
+      return LocationCommandPalette(
+        currentLocation: currentLocation,
+        filterIsLost: filterIsLost,
+      );
     },
     transitionBuilder: (context, anim, secondaryAnim, child) {
       final curvedAnim = CurvedAnimation(
@@ -77,10 +100,12 @@ Future<String?> showLocationCommandPalette(
 /// Command Palette Dialog Widget (Dioptimalkan untuk Mobile / HP)
 class LocationCommandPalette extends StatefulWidget {
   final String currentLocation;
+  final bool? filterIsLost;
 
   const LocationCommandPalette({
     super.key,
     required this.currentLocation,
+    this.filterIsLost,
   });
 
   @override
@@ -93,6 +118,8 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
   String _query = '';
   int? _hoveredIndex;
   bool _isLocatingGps = false;
+  String? _gpsErrorMessage;
+  GpsResolveStatus? _gpsErrorStatus;
 
   // Database Lokasi & Hotspot Kampus (default 0 laporan, disinkronkan real-time dari Firestore)
   final List<CampusLocationItem> _allLocations = const [
@@ -234,9 +261,10 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
 
         for (final doc in snapshot.docs) {
           final data = doc.data() as Map<String, dynamic>? ?? {};
-          final status = (data['status']?.toString() ?? '').toLowerCase();
-          // Hanya hitung laporan yang aktif (bukan selesai / resolved)
-          if (status == 'resolved' || status == 'selesai' || status == 'ditemukan_selesai') {
+          if (!shouldCountReportForLocation(
+            data,
+            filterIsLost: widget.filterIsLost,
+          )) {
             continue;
           }
 
@@ -307,12 +335,26 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
   void _selectLocation(CampusLocationItem item) async {
     if (item.category == 'gps') {
       if (_isLocatingGps) return;
-      setState(() => _isLocatingGps = true);
-      // shortcut: simulated GPS resolution, upgrade to geolocator when Android/iOS manifests and device testing are ready
-      await Future.delayed(const Duration(milliseconds: 600));
+      setState(() {
+        _isLocatingGps = true;
+        _gpsErrorMessage = null;
+        _gpsErrorStatus = null;
+      });
+      final result = await LocationService.resolveCurrentLocation();
       if (!mounted) return;
-      Navigator.pop(context, 'UNESA Ketintang (GPS Terdekat)');
+      if (result.isSuccess) {
+        Navigator.pop(context, result.resolvedLocation!.displayLabel);
+      } else {
+        setState(() {
+          _isLocatingGps = false;
+          _gpsErrorMessage =
+              result.errorMessage ?? 'Lokasi GPS belum dapat dideteksi.';
+          _gpsErrorStatus = result.status;
+        });
+      }
     } else {
+      await LocationService.selectManualLocation(item.name);
+      if (!mounted) return;
       Navigator.pop(context, item.name);
     }
   }
@@ -344,57 +386,44 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                   ? screenHeight * 0.48
                   : screenHeight * 0.62,
             ),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: Colors.white,
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF12312E).withValues(alpha: 0.22),
-                  offset: const Offset(0, 16),
-                  blurRadius: 40,
-                  spreadRadius: -4,
-                ),
-              ],
+            decoration: AppDimens.brutalCard(
+              color: const Color(0xFFFBF8F3),
+              radius: 24,
+              borderWidth: 2.0,
+              shadowOffset: const Offset(4, 5),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 1. Mobile Apple Search Header dengan tombol "Batal"
-                    _buildMobileSearchHeader(),
+              borderRadius: BorderRadius.circular(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // 1. Mobile Search Header dengan tombol "Batal"
+                  _buildMobileSearchHeader(),
 
-                    // Divider Halus
-                    Divider(
-                      height: 1,
-                      thickness: 0.8,
-                      color: const Color(0xFFDEE8E2).withValues(alpha: 0.7),
-                    ),
+                  // Divider Solid Neo
+                  const Divider(
+                    height: 1.4,
+                    thickness: 1.4,
+                    color: Color(0xFF12312E),
+                  ),
 
-                    // 2. Body List (Scrollable Hasil / Kategori)
-                    Flexible(
-                      child: filtered.isEmpty
-                          ? _buildEmptySearchState()
-                          : _buildLocationList(filtered),
-                    ),
+                  // 2. Body List (Scrollable Hasil / Kategori)
+                  Flexible(
+                    child: filtered.isEmpty
+                        ? _buildEmptySearchState()
+                        : _buildLocationList(filtered),
+                  ),
 
-                    // Divider Halus
-                    Divider(
-                      height: 1,
-                      thickness: 0.8,
-                      color: const Color(0xFFDEE8E2).withValues(alpha: 0.7),
-                    ),
+                  // Divider Solid Neo
+                  const Divider(
+                    height: 1.4,
+                    thickness: 1.4,
+                    color: Color(0xFF12312E),
+                  ),
 
-                    // 3. Apple Mobile Footer Strip
-                    _buildFooterHint(filtered.length),
-                  ],
-                ),
+                  // 3. Footer Strip
+                  _buildFooterHint(filtered.length),
+                ],
               ),
             ),
           ),
@@ -416,14 +445,12 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
           // Apple Unified Search Input Pill
           Expanded(
             child: Container(
-              height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F3),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFFE2EBE6),
-                  width: 1,
-                ),
+              height: 44,
+              decoration: AppDimens.brutalCard(
+                color: Colors.white,
+                radius: 14,
+                borderWidth: 1.6,
+                shadowOffset: const Offset(2, 2.5),
               ),
               child: Row(
                 children: [
@@ -439,7 +466,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                       controller: _searchCtrl,
                       focusNode: _focusNode,
                       autofocus: false, // Tidak langsung menutupi layar saat dibuka
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFF12312E),
@@ -448,7 +475,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(vertical: 10),
                         hintText: 'Cari gedung, kampus, atau area...',
-                        hintStyle: GoogleFonts.plusJakartaSans(
+                        hintStyle: AppTypography.style(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: const Color(0xFF8B9D98),
@@ -498,7 +525,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
               padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
               child: Text(
                 'Batal',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF17695D),
@@ -515,18 +542,95 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
   // 2. LIST HASIL & KATEGORI LOKASI
   // ===========================================================================
   Widget _buildLocationList(List<CampusLocationItem> items) {
+    final canOpenSettings =
+        _gpsErrorStatus == GpsResolveStatus.serviceDisabled ||
+            _gpsErrorStatus == GpsResolveStatus.permissionDeniedForever;
+
     return ScrollConfiguration(
       behavior: const ScrollBehavior().copyWith(scrollbars: false),
-      child: ListView.builder(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-        physics: const BouncingScrollPhysics(),
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          final isSelected = widget.currentLocation.contains(item.name) ||
-              item.name.contains(widget.currentLocation);
-          final isHovered = _hoveredIndex == index;
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_gpsErrorMessage != null)
+            Container(
+              margin: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.gps_off_rounded,
+                    size: 18,
+                    color: Color(0xFFB45309),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _gpsErrorMessage!,
+                      style: AppTypography.style(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF78350F),
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                  if (canOpenSettings) ...[
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () {
+                        if (_gpsErrorStatus ==
+                            GpsResolveStatus.serviceDisabled) {
+                          LocationService.openLocationSettings();
+                        } else {
+                          LocationService.openAppSettings();
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFB45309),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Pengaturan',
+                          style: AppTypography.style(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          Flexible(
+            child: ListView.builder(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+              physics: const BouncingScrollPhysics(),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final isGpsActive =
+                    LocationService.isRealtimeGpsEnabled.value;
+                final isSelected = item.category == 'gps'
+                    ? isGpsActive
+                    : (!isGpsActive &&
+                        (widget.currentLocation.contains(item.name) ||
+                            item.name.contains(widget.currentLocation)));
+                final isHovered = _hoveredIndex == index;
 
           // Header Kategori jika query kosong
           Widget? sectionHeader;
@@ -562,23 +666,20 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 140),
                     curve: Curves.easeOutCubic,
-                    margin: const EdgeInsets.symmetric(vertical: 2.5),
+                    margin: const EdgeInsets.symmetric(vertical: 4),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
+                        horizontal: 12, vertical: 10),
+                    decoration: AppDimens.brutalCard(
                       color: isSelected
-                          ? const Color(0xFF17695D).withValues(alpha: 0.08)
+                          ? const Color(0xFFEAF5F1)
                           : (isHovered
-                              ? const Color(0xFF12312E).withValues(alpha: 0.04)
-                              : Colors.transparent),
-                      borderRadius: BorderRadius.circular(14),
-                      border: isSelected
-                          ? Border.all(
-                              color: const Color(0xFF17695D)
-                                  .withValues(alpha: 0.20),
-                              width: 1,
-                            )
-                          : null,
+                              ? const Color(0xFFF5F1E8)
+                              : Colors.white),
+                      radius: 14,
+                      borderWidth: isSelected ? 1.8 : 1.5,
+                      shadowOffset: isSelected
+                          ? const Offset(2.5, 3)
+                          : const Offset(2, 2.5),
                     ),
                     child: Row(
                       children: [
@@ -609,7 +710,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                                 item.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 13.5,
                                   fontWeight: isSelected
                                       ? FontWeight.w700
@@ -621,11 +722,18 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                               const SizedBox(height: 2),
                               Text(
                                 item.category == 'gps' && _isLocatingGps
-                                    ? 'Mendeteksi koordinat terdekat...'
-                                    : item.zone,
+                                    ? 'Mendeteksi koordinat GPS secara real-time...'
+                                    : (item.category == 'gps' &&
+                                            LocationService
+                                                .isRealtimeGpsEnabled.value &&
+                                            LocationService
+                                                    .lastResolvedLocation.value !=
+                                                null
+                                        ? 'Real-time aktif • ${LocationService.lastResolvedLocation.value!.displayLabel}'
+                                        : item.zone),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppTypography.style(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w500,
                                   color: item.category == 'gps' && _isLocatingGps
@@ -666,15 +774,18 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                         else if (item.activeReportsCount > 0)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 3),
+                                horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF17695D)
-                                  .withValues(alpha: 0.08),
+                              color: const Color(0xFFEAF5F1),
                               borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFF12312E),
+                                width: 1.2,
+                              ),
                             ),
                             child: Text(
-                              '${item.activeReportsCount} laporan',
-                              style: GoogleFonts.plusJakartaSans(
+                              '${item.activeReportsCount} ${widget.filterIsLost == true ? 'hilang' : (widget.filterIsLost == false ? 'temuan' : 'laporan')}',
+                              style: AppTypography.style(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
                                 color: const Color(0xFF17695D),
@@ -692,9 +803,12 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
                   ),
                 ),
               ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
+      ),
+        ],
       ),
     );
   }
@@ -704,7 +818,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
       child: Text(
         title,
-        style: GoogleFonts.plusJakartaSans(
+        style: AppTypography.style(
           fontSize: 10.5,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.6,
@@ -736,7 +850,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
           const SizedBox(height: 12),
           Text(
             'Lokasi tidak ditemukan',
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF12312E),
@@ -746,7 +860,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
           Text(
             'Coba ketik nama gedung, fakultas, atau area kampus lainnya.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppTypography.style(
               fontSize: 12,
               fontWeight: FontWeight.w500,
               color: const Color(0xFF5E6E6A),
@@ -763,7 +877,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
   Widget _buildFooterHint(int count) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: const Color(0xFFFBF8F3).withValues(alpha: 0.6),
+      color: const Color(0xFFF5F1E8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -777,7 +891,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
               const SizedBox(width: 5),
               Text(
                 'Pilih lokasi untuk memfilter laporan',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppTypography.style(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   color: const Color(0xFF7A8E88),
@@ -793,7 +907,7 @@ class _LocationCommandPaletteState extends State<LocationCommandPalette> {
             ),
             child: Text(
               '$count area',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppTypography.style(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF5E6E6A),

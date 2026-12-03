@@ -4,15 +4,19 @@ import 'firebase_options.dart';
 import 'core/app_colors.dart';
 import 'core/app_dimens.dart';
 import 'core/app_theme.dart';
-import 'screens/auth/splash_screen.dart';
+import 'screens/auth/logo_splash_screen.dart';
 import 'widgets/app_button.dart';
 import 'widgets/status_chip.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    debugPrint('[main] Firebase init error: $e');
+  }
   runApp(const FindITCampusApp());
 }
 
@@ -33,7 +37,7 @@ class FindITCampusApp extends StatelessWidget {
       themeMode: ThemeMode.light,
       scrollBehavior:
           const MaterialScrollBehavior().copyWith(scrollbars: false),
-      home: const SplashScreen(),
+      home: const LogoSplashScreen(),
     );
   }
 }

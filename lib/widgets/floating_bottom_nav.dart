@@ -1,15 +1,13 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../core/app_colors.dart';
+import '../core/app_dimens.dart';
+import '../core/app_typography.dart';
 
-/// Floating White Glassy Bottom Navigation Bar (Apple Frosted Glass style).
-/// - White Translucent Frosted Glass (samar-samar dengan BackdropFilter blur 25px)
-/// - Continuous Apple Squircle Corner Curvature (BorderRadius 32px)
-/// - Specular Light Highlight Rim (Border putih semi-transparan 1.2px)
-/// - Active Tab Expanded Pill ("Today" style) dengan smooth spring transition
-/// - Inactive Tab Circular Icon dengan Apple touch-down halo feedback
-/// - Center Action (+) Coral Pill terintegrasi secara harmonis
+/// Floating Neo-Brutalist Bottom Navigation Bar.
+/// - Permukaan Warm Alabaster (#FBF8F3) dengan border solid #12312E & hard offset shadow
+/// - Active Tab Expanded Pill (#17695D) dengan kurva ease-in-out (200ms)
+/// - Inactive Tab 44x44px hit target (Fitts's law) dengan press scale 0.96 (120ms)
+/// - Center Action (+) Coral Pill (#F05A37) dengan outline #12312E & hard shadow
 class FloatingBottomNav extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
@@ -27,7 +25,11 @@ class FloatingBottomNav extends StatefulWidget {
 }
 
 class _FloatingBottomNavState extends State<FloatingBottomNav> {
-  double _fabScale = 1.0;
+  static const _kPressDuration = Duration(milliseconds: 120);
+  static const _kResizeDuration = Duration(milliseconds: 200);
+  static const _kEaseOut = Cubic(0.32, 0.72, 0, 1);
+  static const _kEaseInOut = Cubic(0.77, 0, 0.175, 1);
+
   bool _isFabPressed = false;
   int? _pressedTabIndex;
 
@@ -37,142 +39,95 @@ class _FloatingBottomNavState extends State<FloatingBottomNav> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 22),
           child: Container(
             height: 64,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(32),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF12302E).withValues(alpha: 0.08),
-                  offset: const Offset(0, 10),
-                  blurRadius: 28,
-                  spreadRadius: -2,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            decoration: AppDimens.brutalCard(
+              color: const Color(0xFFFBF8F3),
+              radius: 32,
+              borderWidth: 2.0,
+              shadowOffset: const Offset(3, 4),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Tab 0: Home
+                _buildTabItem(
+                  index: 0,
+                  label: 'Home',
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
                 ),
-                BoxShadow(
-                  color: const Color(0xFF12302E).withValues(alpha: 0.03),
-                  offset: const Offset(0, 2),
-                  blurRadius: 6,
-                  spreadRadius: 0,
+
+                // Tab 1: Hilang
+                _buildTabItem(
+                  index: 1,
+                  label: 'Hilang',
+                  icon: Icons.search_rounded,
+                  activeIcon: Icons.search_rounded,
+                ),
+
+                // Center Action: Coral (+) Buat Laporan
+                _buildCenterPostButton(),
+
+                // Tab 2: Ditemukan
+                _buildTabItem(
+                  index: 2,
+                  label: 'Ditemukan',
+                  icon: Icons.check_circle_outline_rounded,
+                  activeIcon: Icons.check_circle_rounded,
+                ),
+
+                // Tab 3: Profil
+                _buildTabItem(
+                  index: 3,
+                  label: 'Profil',
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
                 ),
               ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(32),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
-                child: Container(
-                  height: 64,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.70),
-                        Colors.white.withValues(alpha: 0.52),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(32),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.88),
-                      width: 1.2,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                    // Tab 0: Home
-                    _buildTabItem(
-                      index: 0,
-                      label: 'Home',
-                      icon: Icons.home_outlined,
-                      activeIcon: Icons.home_rounded,
-                    ),
-
-                    // Tab 1: Hilang
-                    _buildTabItem(
-                      index: 1,
-                      label: 'Hilang',
-                      icon: Icons.search_rounded,
-                      activeIcon: Icons.search_rounded,
-                    ),
-
-                    // Center Action: Coral (+) Buat Laporan
-                    _buildCenterPostButton(),
-
-                    // Tab 2: Ditemukan
-                    _buildTabItem(
-                      index: 2,
-                      label: 'Ditemukan',
-                      icon: Icons.check_circle_outline_rounded,
-                      activeIcon: Icons.check_circle_rounded,
-                    ),
-
-                    // Tab 3: Profil
-                    _buildTabItem(
-                      index: 3,
-                      label: 'Profil',
-                      icon: Icons.person_outline_rounded,
-                      activeIcon: Icons.person_rounded,
-                    ),
-                  ],
-                ),
-              ),
             ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   /// Center Action (+) Coral Pill Button
   Widget _buildCenterPostButton() {
     return GestureDetector(
-      onTapDown: (_) {
-        setState(() {
-          _fabScale = 0.88;
-          _isFabPressed = true;
-        });
-      },
+      onTapDown: (_) => setState(() => _isFabPressed = true),
       onTapUp: (_) {
-        setState(() {
-          _fabScale = 1.0;
-          _isFabPressed = false;
-        });
+        setState(() => _isFabPressed = false);
         widget.onPostTap();
       },
-      onTapCancel: () {
-        setState(() {
-          _fabScale = 1.0;
-          _isFabPressed = false;
-        });
-      },
+      onTapCancel: () => setState(() => _isFabPressed = false),
       behavior: HitTestBehavior.opaque,
       child: AnimatedScale(
-        scale: _fabScale,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOutBack,
-        child: Container(
+        scale: _isFabPressed ? 0.95 : 1.0,
+        duration: _kPressDuration,
+        curve: _kEaseOut,
+        child: AnimatedContainer(
+          duration: _kPressDuration,
+          curve: _kEaseOut,
           width: 44,
           height: 44,
           decoration: BoxDecoration(
             color: AppColors.coral500,
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.40),
-              width: 1.2,
+              color: const Color(0xFF12312E),
+              width: 1.8,
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.coral500.withValues(
-                  alpha: _isFabPressed ? 0.65 : 0.40,
-                ),
-                offset: const Offset(0, 4),
-                blurRadius: _isFabPressed ? 6 : 14,
-                spreadRadius: _isFabPressed ? 0 : 1,
+                color: const Color(0xFF12312E),
+                offset: _isFabPressed
+                    ? const Offset(0.5, 1)
+                    : const Offset(1.5, 2.5),
+                blurRadius: 0,
               ),
             ],
           ),
@@ -188,7 +143,7 @@ class _FloatingBottomNavState extends State<FloatingBottomNav> {
     );
   }
 
-  /// Tab Item: Expanded Pill saat aktif, Circular Icon saat tidak aktif
+  /// Tab Item: Expanded Pill saat aktif, Circular Icon (44x44) saat tidak aktif
   Widget _buildTabItem({
     required int index,
     required String label,
@@ -207,35 +162,41 @@ class _FloatingBottomNavState extends State<FloatingBottomNav> {
       onTapCancel: () => setState(() => _pressedTabIndex = null),
       behavior: HitTestBehavior.opaque,
       child: AnimatedScale(
-        scale: isPressed ? 0.92 : 1.0,
-        duration: const Duration(milliseconds: 100),
-        curve: Curves.easeOutCubic,
+        scale: isPressed ? 0.96 : 1.0,
+        duration: _kPressDuration,
+        curve: _kEaseOut,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: _kResizeDuration,
+          curve: _kEaseInOut,
           height: 44,
           padding: EdgeInsets.symmetric(
             horizontal: isSelected ? 14 : 0,
-            vertical: 0,
           ),
           decoration: BoxDecoration(
             color: isSelected
-                ? const Color(0xFF17695D).withValues(alpha: 0.12)
-                : (isPressed
-                    ? const Color(0xFF17695D).withValues(alpha: 0.08)
-                    : Colors.transparent),
+                ? const Color(0xFF17695D)
+                : (isPressed ? const Color(0xFFEAF5F1) : Colors.transparent),
             borderRadius: BorderRadius.circular(22),
             border: isSelected
                 ? Border.all(
-                    color: const Color(0xFF17695D).withValues(alpha: 0.20),
-                    width: 1.0,
+                    color: const Color(0xFF12312E),
+                    width: 1.6,
                   )
                 : (isPressed
                     ? Border.all(
-                        color: const Color(0xFF17695D).withValues(alpha: 0.15),
-                        width: 1.0,
+                        color: const Color(0xFF12312E),
+                        width: 1.2,
                       )
                     : null),
+            boxShadow: isSelected
+                ? const [
+                    BoxShadow(
+                      color: Color(0xFF12312E),
+                      offset: Offset(1.5, 2),
+                      blurRadius: 0,
+                    ),
+                  ]
+                : null,
           ),
           child: isSelected
               ? Row(
@@ -244,16 +205,16 @@ class _FloatingBottomNavState extends State<FloatingBottomNav> {
                   children: [
                     Icon(
                       activeIcon,
-                      color: const Color(0xFF17695D),
-                      size: 20,
+                      color: Colors.white,
+                      size: 19,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       label,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppTypography.style(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF17695D),
+                        color: Colors.white,
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -266,7 +227,7 @@ class _FloatingBottomNavState extends State<FloatingBottomNav> {
                     child: Icon(
                       icon,
                       color: isPressed
-                          ? const Color(0xFF17695D)
+                          ? const Color(0xFF12312E)
                           : const Color(0xFF5E6E6A),
                       size: 22,
                     ),
