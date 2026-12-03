@@ -848,14 +848,11 @@ class _FoundScreenState extends State<FoundScreen> {
                             width: double.infinity,
                             child: ElevatedButton.icon(
                               onPressed: () async {
-                                final contactTarget =
-                                    storageType == 'satpam'
-                                        ? '${item['finderName']} (Penemu Awal)'
-                                        : item['holderName'] as String;
                                 final rawPhone = (item['holderPhone'] ??
                                     item['finderPhone'] ??
                                     item['finderWhatsapp'] ??
-                                    '081234567890')
+                                    item['reporterPhone'] ??
+                                    '')
                                     .toString()
                                     .replaceAll(RegExp(r'[^0-9]'), '');
                                 final formattedPhone = rawPhone.startsWith('0')
@@ -863,18 +860,42 @@ class _FoundScreenState extends State<FoundScreen> {
                                     : rawPhone;
 
                                 Navigator.pop(modalContext);
-                                final waUri = Uri.parse(
-                                    'https://wa.me/$formattedPhone?text=Halo%20saya%20ingin%20mengonfirmasi%20laporan%20barang%20temuan:%20${Uri.encodeComponent(item['title'] ?? '')}');
-                                if (await canLaunchUrl(waUri)) {
-                                  await launchUrl(waUri,
-                                      mode: LaunchMode.externalApplication);
-                                } else {
+
+                                if (formattedPhone.length < 10) {
                                   if (context.mounted) {
-                                    AppToast.success(
+                                    AppToast.error(
                                       context,
-                                      title: 'Membuka WhatsApp',
+                                      title: 'Nomor WhatsApp Tidak Valid',
                                       message:
-                                          'Menghubungkan ke $contactTarget ($formattedPhone) untuk konfirmasi klaim.',
+                                          'Nomor kontak penemu belum lengkap atau salah.',
+                                    );
+                                  }
+                                  return;
+                                }
+
+                                final waUri = Uri.parse(
+                                  'https://wa.me/$formattedPhone?text=${Uri.encodeComponent('Halo, saya ingin mengonfirmasi laporan barang temuan "${item['title'] ?? ''}" di FindIT Campus.')}',
+                                );
+                                try {
+                                  final launched = await launchUrl(
+                                    waUri,
+                                    mode: LaunchMode.externalApplication,
+                                  );
+                                  if (!launched && context.mounted) {
+                                    AppToast.error(
+                                      context,
+                                      title: 'Gagal Membuka WhatsApp',
+                                      message:
+                                          'Aplikasi WhatsApp tidak terdeteksi di perangkat.',
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    AppToast.error(
+                                      context,
+                                      title: 'Gagal Membuka WhatsApp',
+                                      message:
+                                          'Tidak dapat membuka tautan WhatsApp: $e',
                                     );
                                   }
                                 }
@@ -916,12 +937,14 @@ class _FoundScreenState extends State<FoundScreen> {
                                   Navigator.pop(modalContext);
                                   final mapsUrl = item['mapsUrl'] as String?;
                                   if (mapsUrl != null && mapsUrl.isNotEmpty) {
-                                    final uri = Uri.parse(mapsUrl);
-                                    if (await canLaunchUrl(uri)) {
-                                      await launchUrl(uri,
-                                          mode: LaunchMode.externalApplication);
-                                      return;
-                                    }
+                                    try {
+                                      final uri = Uri.parse(mapsUrl);
+                                      final launched = await launchUrl(
+                                        uri,
+                                        mode: LaunchMode.externalApplication,
+                                      );
+                                      if (launched) return;
+                                    } catch (_) {}
                                   }
                                   if (context.mounted) {
                                     AppToast.info(

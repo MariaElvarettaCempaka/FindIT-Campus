@@ -8,7 +8,7 @@ Platform *Lost and Found* berbasis mobile untuk civitas akademika Universitas Ne
 
 ## Unduh Aplikasi (Android APK)
 
-- **Direct Download APK (v1.0.0):** [Unduh FindIT Campus (`app-release.apk`)](https://github.com/MariaElvarettaCempaka/FindIT-Campus/releases/latest/download/app-release.apk)
+- **Direct Download APK (v1.0.0):** [Unduh FindIT Campus (`FindIT-Campus-v1.0.0.apk`)](https://github.com/MariaElvarettaCempaka/FindIT-Campus/releases/latest/download/FindIT-Campus-v1.0.0.apk)
 - **Halaman Rilis:** [GitHub Releases](https://github.com/MariaElvarettaCempaka/FindIT-Campus/releases/latest)
 
 > Catatan: Pastikan *Install from Unknown Sources* diaktifkan di perangkat Android (minimal Android 10).
