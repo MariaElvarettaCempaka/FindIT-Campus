@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/app_typography.dart';
+import '../services/sound_service.dart';
 import '../core/app_colors.dart';
 import '../core/app_dimens.dart';
 
@@ -100,7 +101,12 @@ class AppButton extends StatelessWidget {
       width: width ?? double.infinity,
       height: height,
       child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
+        onPressed: isLoading || onPressed == null
+            ? null
+            : () {
+                SoundService.playClick();
+                onPressed!();
+              },
         style: ElevatedButton.styleFrom(
           backgroundColor: bgColor,
           foregroundColor: fgColor,

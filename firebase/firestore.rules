@@ -1,0 +1,75 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (userRole() == 'admin' || userRole() == 'superadmin');
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && userRole() == 'superadmin';
+    }
+
+    // --- Domain Validators ---
+
+    function isValidCategory(data, slug) {
+      return data.keys().hasAll(['label', 'slug', 'count'])
+        && data.keys().hasOnly(['label', 'slug', 'count'])
+        && data.label is string
+        && data.label.size() >= 2
+        && data.label.size() <= 30
+        && data.slug is string
+        && data.slug.size() > 0
+        && data.slug.size() <= 64
+        && data.slug == slug
+        && data.count is int
+        && data.count >= 0;
+    }
+
+    // --- Collection Rules ---
+
+    match /categories/{slug} {
+      allow read: if true;
+      allow create, update: if isSignedIn()
+        && isValidCategory(request.resource.data, slug);
+      allow delete: if isAdmin();
+    }
+
+    match /campus_locations/{locationId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isSuperAdmin();
+      allow update: if isOwner(userId)
+        || (isSuperAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'peran'])
+          && request.resource.data.role in ['admin', 'mahasiswa', 'superadmin']);
+    }
+
+    match /reports/{reportId} {
+      allow update, delete: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+    }
+  }
+}

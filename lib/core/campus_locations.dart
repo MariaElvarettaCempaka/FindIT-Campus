@@ -297,12 +297,23 @@ const List<CampusLocation> unesaCampusLocations = [
   ),
 ];
 
-/// Fungsi Pencarian Cerdas Lokasi Kampus
-List<CampusLocation> searchCampusLocations(String query) {
-  final q = query.trim().toLowerCase();
-  if (q.isEmpty) return const [];
+/// Lokasi dinamis tambahan yang disinkronkan dari Firestore `campus_locations`.
+List<CampusLocation> dynamicCampusLocations = [];
 
-  return unesaCampusLocations.where((loc) {
+/// Fungsi Pencarian Cerdas Lokasi Kampus (gabungan Firestore + lokal).
+List<CampusLocation> searchCampusLocations(String query) {
+  final seen = <String>{};
+  final combined = <CampusLocation>[];
+  for (final loc in [...dynamicCampusLocations, ...unesaCampusLocations]) {
+    if (seen.add(loc.name.toLowerCase())) {
+      combined.add(loc);
+    }
+  }
+
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return combined.take(6).toList();
+
+  return combined.where((loc) {
     if (loc.name.toLowerCase().contains(q)) return true;
     if (loc.area.toLowerCase().contains(q)) return true;
     if (loc.campus.toLowerCase().contains(q)) return true;

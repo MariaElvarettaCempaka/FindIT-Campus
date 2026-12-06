@@ -3,7 +3,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:findit_campus/main.dart';
 import 'package:findit_campus/core/campus_locations.dart';
 import 'package:findit_campus/models/report_item_model.dart';
+import 'package:findit_campus/screens/post/post_report_screen.dart';
 import 'package:findit_campus/screens/search/search_screen.dart';
+import 'package:findit_campus/services/category_service.dart';
 import 'package:findit_campus/services/auth_service.dart';
 import 'package:findit_campus/services/cloudinary_service.dart';
 import 'package:findit_campus/services/notification_service.dart';
@@ -381,6 +383,59 @@ void main() {
       expect(shouldCountReportForLocation(lostActive, filterIsLost: null), isTrue);
       expect(shouldCountReportForLocation(foundActive, filterIsLost: null), isTrue);
       expect(shouldCountReportForLocation(lostResolved, filterIsLost: null), isFalse);
+    });
+  });
+
+  group('PostReportScreen mergeCustomCategory', () {
+    test('menyisipkan kategori kustom sebelum Lainnya dan menghindari duplikat', () {
+      const base = ['Dompet', 'HP', 'Kunci', 'KTM', 'Lainnya'];
+      final added = mergeCustomCategory(base, '  tumbler ');
+      expect(added, ['Dompet', 'HP', 'Kunci', 'KTM', 'Tumbler', 'Lainnya']);
+
+      final dup = mergeCustomCategory(added, 'TUMBLER');
+      expect(dup, added);
+    });
+  });
+
+  group('CategoryService normalisasi, auto-replace Enter, & Top N aktif', () {
+    test('normalizeCategoryLabel merapikan Title Case dan menjaga akronim HP/KTM', () {
+      expect(normalizeCategoryLabel('  dompet kulit  '), 'Dompet Kulit');
+      expect(normalizeCategoryLabel('hp'), 'HP');
+      expect(normalizeCategoryLabel('ktm'), 'KTM');
+    });
+
+    test('resolveCategoryOnEnter otomatis memperbaiki prefix dan typo saat Enter', () {
+      const known = ['Dompet', 'Tumbler', 'HP', 'Kunci', 'KTM'];
+      expect(resolveCategoryOnEnter('tumb', known), 'Tumbler');
+      expect(resolveCategoryOnEnter('tumblerr', known), 'Tumbler');
+      expect(resolveCategoryOnEnter('dmopet', known), 'Dompet');
+      expect(resolveCategoryOnEnter('kacamata baru', known), 'Kacamata Baru');
+    });
+
+    test('buildTopActiveCategories hanya mengambil kategori laporan aktif terpopuler', () {
+      ReportItemModel makeItem(String id, String cat, {bool done = false}) =>
+          ReportItemModel(
+            id: id,
+            userId: 'u1',
+            title: 'Barang $id',
+            category: cat,
+            location: 'Ketintang',
+            campus: 'Ketintang',
+            date: '04 Des 2026',
+            timeAgo: '1m lalu',
+            description: '-',
+            reporterName: 'User',
+            reporterPhone: '081234567890',
+            status: done ? 'Selesai' : 'Dalam Proses',
+          );
+
+      final reports = [
+        makeItem('1', 'Tumbler'),
+        makeItem('2', 'tumbler'),
+        makeItem('3', 'Dompet'),
+        makeItem('4', 'Payung', done: true), // selesai: tidak masuk filter aktif
+      ];
+      expect(buildTopActiveCategories(reports), ['Semua', 'Tumbler', 'Dompet', 'Lainnya']);
     });
   });
 }

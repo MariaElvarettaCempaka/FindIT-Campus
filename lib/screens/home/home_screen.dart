@@ -1,5 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../services/category_service.dart';
+import '../../services/sound_service.dart';
 import '../../core/app_typography.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_dimens.dart';
@@ -60,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Lokasi aktif yang dipilih melalui Command Palette
   String _currentLocation = 'UNESA Kampus Ketintang, Surabaya';
 
-  final List<String> _categories = [
+  List<String> _categories = [
     'Semua',
     'Dompet',
     'Elektronik',
@@ -69,6 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'KTM',
     'Lainnya',
   ];
+  StreamSubscription<List<ReportItemModel>>? _homeCatSub;
 
   // Kampus aktif yang dipilih untuk filtering feed
   String get _selectedCampus =>
@@ -86,6 +90,18 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _currentLocation = LocationService.activeLocationNotifier.value;
+    _homeCatSub = ReportService.getReportsStream(isLost: true).listen((reports) {
+      if (!mounted || reports.isEmpty) return;
+      final next = buildTopActiveCategories(reports);
+      if (next.length > 2) {
+        setState(() {
+          _categories = next;
+          if (_selectedCategoryIndex >= _categories.length) {
+            _selectedCategoryIndex = 0;
+          }
+        });
+      }
+    });
     LocationService.activeLocationNotifier.addListener(_onGlobalLocationChanged);
     _searchFocusNode.addListener(() {
       setState(() {});
@@ -107,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _homeCatSub?.cancel();
     LocationService.activeLocationNotifier
         .removeListener(_onGlobalLocationChanged);
     _searchController.dispose();
@@ -550,6 +567,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: GestureDetector(
               onTapDown: (_) => setState(() => _pressedCategoryIndex = index),
               onTapUp: (_) {
+                SoundService.playClick();
                 setState(() {
                   _pressedCategoryIndex = null;
                   _selectedCategoryIndex = index;

@@ -13,6 +13,7 @@ import '../found/found_screen.dart';
 import '../home/home_screen.dart';
 import '../post/post_report_screen.dart';
 import '../search/search_screen.dart';
+import 'admin_locations_screen.dart';
 import 'edit_profile_screen.dart';
 import 'report_history_screen.dart';
 import 'widgets/logout_dialog.dart';
@@ -586,6 +587,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     onTap: () => _showAboutAppDialog(context),
                                   ),
+                                  if (!isGuest &&
+                                      (user.peran.toLowerCase() == 'admin' ||
+                                          user.peran.toLowerCase() ==
+                                              'superadmin')) ...[
+                                    _buildDivider(),
+                                    _buildAccountRow(
+                                      icon: Icons.admin_panel_settings_outlined,
+                                      iconBg: const Color(0xFFEAF5F1),
+                                      title: 'Panel Admin Kampus',
+                                      subtitle: user.peran.toLowerCase() ==
+                                              'superadmin'
+                                          ? 'Kelola lokasi & akses admin'
+                                          : 'Kelola lokasi kampus',
+                                      trailing: const Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 20,
+                                        color: Color(0xFF5B6E6B),
+                                      ),
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          SmoothPageRoute(
+                                            child: AdminLocationsScreen(
+                                              isSuperAdmin: user.peran
+                                                      .toLowerCase() ==
+                                                  'superadmin',
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
