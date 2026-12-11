@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 import '../core/app_dimens.dart';
 import '../core/app_typography.dart';
+import '../services/sound_service.dart';
 
 /// Floating Neo-Brutalist Bottom Navigation Bar.
 /// - Permukaan Warm Alabaster (#FBF8F3) dengan border solid #12312E & hard offset shadow
@@ -101,6 +102,7 @@ class _FloatingBottomNavState extends State<FloatingBottomNav> {
       onTapDown: (_) => setState(() => _isFabPressed = true),
       onTapUp: (_) {
         setState(() => _isFabPressed = false);
+        SoundService.playClick();
         widget.onPostTap();
       },
       onTapCancel: () => setState(() => _isFabPressed = false),
@@ -157,6 +159,7 @@ class _FloatingBottomNavState extends State<FloatingBottomNav> {
       onTapDown: (_) => setState(() => _pressedTabIndex = index),
       onTapUp: (_) {
         setState(() => _pressedTabIndex = null);
+        SoundService.playClick();
         widget.onTabSelected(index);
       },
       onTapCancel: () => setState(() => _pressedTabIndex = null),

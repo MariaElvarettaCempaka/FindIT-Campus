@@ -1,5 +1,8 @@
 import 'dart:ui';
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../services/category_service.dart';
+import '../../services/sound_service.dart';
 import '../../core/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -69,8 +72,8 @@ class _FoundScreenState extends State<FoundScreen> {
   // State Notifikasi & Interaksi Header
   bool _isBellPressed = false;
 
-  // Kategori Barang
-  final List<String> _categories = [
+  // Kategori Barang (dinamis dari laporan aktif)
+  List<String> _categories = [
     'Semua',
     'Kunci',
     'Dompet',
@@ -78,6 +81,7 @@ class _FoundScreenState extends State<FoundScreen> {
     'KTM & Dokumen',
     'Aksesoris',
   ];
+  StreamSubscription<List<ReportItemModel>>? _foundCatSub;
 
   // Kampus terpilih dari Location Command Palette / GPS real-time
   String get _selectedCampus =>
@@ -91,6 +95,18 @@ class _FoundScreenState extends State<FoundScreen> {
     super.initState();
     _currentCampusLocation = LocationService.activeLocationNotifier.value;
     LocationService.activeLocationNotifier.addListener(_onGlobalLocationChanged);
+    _foundCatSub = ReportService.getReportsStream(isLost: false).listen((reports) {
+      if (!mounted || reports.isEmpty) return;
+      final next = buildTopActiveCategories(reports);
+      if (next.length > 2) {
+        setState(() {
+          _categories = next;
+          if (_selectedCategoryIndex >= _categories.length) {
+            _selectedCategoryIndex = 0;
+          }
+        });
+      }
+    });
     if (widget.initialCategory != null) {
       final index = _categories.indexOf(widget.initialCategory!);
       if (index != -1) {
@@ -114,6 +130,7 @@ class _FoundScreenState extends State<FoundScreen> {
 
   @override
   void dispose() {
+    _foundCatSub?.cancel();
     LocationService.activeLocationNotifier
         .removeListener(_onGlobalLocationChanged);
     _searchController.dispose();
@@ -1511,6 +1528,7 @@ class _FoundScreenState extends State<FoundScreen> {
               onTapDown: (_) =>
                   setState(() => _pressedCategoryIndex = index),
               onTapUp: (_) {
+                SoundService.playClick();
                 setState(() {
                   _pressedCategoryIndex = null;
                   _selectedCategoryIndex = index;

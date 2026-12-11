@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../core/app_typography.dart';
@@ -10,7 +12,10 @@ import '../../core/campus_locations.dart';
 import '../../widgets/apple_confirm_dialog.dart';
 import '../../widgets/app_toast_stack.dart';
 import '../../services/auth_service.dart';
+import '../../services/category_service.dart';
 import '../../services/cloudinary_service.dart';
+import '../../services/location_service.dart';
+import '../../services/sound_service.dart';
 import '../../services/report_service.dart';
 
 /// Enum tipe laporan: Barang Hilang atau Barang Ditemukan
@@ -33,6 +38,27 @@ enum ReportType {
 /// 7. Lokasi Kejadian & Hari/Tanggal (Indonesian DatePicker)
 /// 8. Deskripsi detail barang
 /// 9. Validasi error form reaktif (exact "required !!!" style)
+/// Normalizes and inserts a custom category into [existing] before `'Lainnya'`,
+/// deduplicating case-insensitively.
+List<String> mergeCustomCategory(List<String> existing, String rawCategory) {
+  final trimmed = rawCategory.trim();
+  if (trimmed.isEmpty) return List<String>.from(existing);
+  final normalized =
+      trimmed[0].toUpperCase() + (trimmed.length > 1 ? trimmed.substring(1) : '');
+  final lower = normalized.toLowerCase();
+  if (existing.any((c) => c.toLowerCase() == lower)) {
+    return List<String>.from(existing);
+  }
+  final result = List<String>.from(existing);
+  final lainnyaIdx = result.indexWhere((c) => c.toLowerCase() == 'lainnya');
+  if (lainnyaIdx >= 0) {
+    result.insert(lainnyaIdx, normalized);
+  } else {
+    result.add(normalized);
+  }
+  return result;
+}
+
 class PostReportScreen extends StatefulWidget {
   final ReportType initialType;
   final String initialCampus;
@@ -73,7 +99,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
   final FocusNode _holderNameFocusNode = FocusNode();
   final FocusNode _mapsUrlFocusNode = FocusNode();
 
-  // State Kategori
+  // State Kategori (dinamis online dari Firestore `categories` + auto-replace typo saat Enter)
   final List<String> _categories = [
     'Dompet',
     'HP',
@@ -82,6 +108,11 @@ class _PostReportScreenState extends State<PostReportScreen> {
     'Lainnya',
   ];
   int _selectedCategoryIndex = 0;
+  final TextEditingController _categoryController = TextEditingController();
+  final FocusNode _categoryFocusNode = FocusNode();
+  StreamSubscription<List<CategoryItem>>? _categoriesSub;
+  List<CategoryItem> _onlineCategories = [];
+  bool _showCategoryDropdown = false;
 
   // State Status Penitipan Barang (Khusus Laporan Ditemukan)
   // Opsi: 'satpam' (Di Pos Satpam), 'student' (Dipegang Sendiri), 'official' (Di Loket / Posko)
@@ -111,6 +142,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
   String? _selectedCampusLocationId;
   List<CampusLocation> _locationSuggestions = [];
   bool _showLocationSuggestions = false;
+  bool _isResolvingGps = false;
 
   // State Validasi Error
   String? _nameError;
@@ -132,6 +164,35 @@ class _PostReportScreenState extends State<PostReportScreen> {
     super.initState();
     _selectedType = widget.initialType;
     _selectedCampus = widget.initialCampus;
+    _categoriesSub = CategoryService.getCategoriesStream().listen((items) {
+      if (mounted) {
+        setState(() => _onlineCategories = items);
+      }
+    });
+    FirebaseFirestore.instance
+        .collection('campus_locations')
+        .get()
+        .then((snap) {
+      dynamicCampusLocations = snap.docs.map((doc) {
+        final d = doc.data();
+        final name = (d['name'] ?? '').toString().trim();
+        final area = (d['area'] ?? '').toString().trim();
+        final campus = (d['campus'] ?? 'Ketintang').toString().trim();
+        return CampusLocation(
+          id: doc.id,
+          name: name,
+          area: area,
+          campus: campus,
+          keywords: [name.toLowerCase(), area.toLowerCase(), campus.toLowerCase()],
+        );
+      }).where((e) => e.name.isNotEmpty).toList();
+    }).catchError((_) {});
+    _categoryFocusNode.addListener(() {
+      if (!mounted) return;
+      if (_categoryFocusNode.hasFocus) {
+        setState(() => _showCategoryDropdown = true);
+      }
+    });
 
     // Listener untuk menghapus error seketika pengguna mengetik
     _nameController.addListener(() {
@@ -153,37 +214,27 @@ class _PostReportScreenState extends State<PostReportScreen> {
       }
 
       // Smart Autocomplete & Kampus Auto-Scanner
-      if (_locationFocusNode.hasFocus && text.trim().isNotEmpty) {
+      if (_locationFocusNode.hasFocus) {
         final matches = searchCampusLocations(text);
-        final detected = detectCampusFromText(text, fallbackCampus: _selectedCampus);
+        final detected = text.trim().isNotEmpty
+            ? detectCampusFromText(text, fallbackCampus: _selectedCampus)
+            : _selectedCampus;
         setState(() {
           _locationSuggestions = matches;
-          _showLocationSuggestions = matches.isNotEmpty;
+          _showLocationSuggestions = true;
           _selectedCampus = detected;
-        });
-      } else if (text.trim().isEmpty) {
-        setState(() {
-          _locationSuggestions = [];
-          _showLocationSuggestions = false;
         });
       }
     });
 
     _locationFocusNode.addListener(() {
-      if (!_locationFocusNode.hasFocus) {
-        Future.delayed(const Duration(milliseconds: 200), () {
-          if (mounted) {
-            setState(() => _showLocationSuggestions = false);
-          }
-        });
-      } else if (_locationController.text.trim().isNotEmpty) {
+      if (!mounted) return;
+      if (_locationFocusNode.hasFocus) {
         final matches = searchCampusLocations(_locationController.text);
-        if (matches.isNotEmpty) {
-          setState(() {
-            _locationSuggestions = matches;
-            _showLocationSuggestions = true;
-          });
-        }
+        setState(() {
+          _locationSuggestions = matches;
+          _showLocationSuggestions = true;
+        });
       }
     });
 
@@ -213,6 +264,9 @@ class _PostReportScreenState extends State<PostReportScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _categoriesSub?.cancel();
+    _categoryController.dispose();
+    _categoryFocusNode.dispose();
     _nameController.dispose();
     _phoneController.dispose();
     _locationController.dispose();
@@ -893,7 +947,14 @@ class _PostReportScreenState extends State<PostReportScreen> {
         }
 
         final title = _nameController.text.trim();
-        final category = _categories[_selectedCategoryIndex];
+        final rawCat = _categoryController.text.trim();
+        final category = rawCat.isNotEmpty
+            ? resolveCategoryOnEnter(
+                rawCat,
+                _onlineCategories.map((e) => e.label).toList(),
+              )
+            : _categories[_selectedCategoryIndex];
+        CategoryService.incrementCategory(category);
         final location = _locationController.text.trim();
         final date = _dateController.text.trim();
         final description = _descriptionController.text.trim();
@@ -1884,8 +1945,31 @@ class _PostReportScreenState extends State<PostReportScreen> {
     );
   }
 
-  // ===========================================================================
-  // WIDGET BUILDER: DETAIL TEMPAT PENITIPAN & LINK GOOGLE MAPS OPSIONAL
+  Future<void> _useCurrentGpsLocation() async {
+    if (_isResolvingGps) return;
+    SoundService.playClick();
+    setState(() => _isResolvingGps = true);
+    final result = await LocationService.resolveCurrentLocation();
+    if (!mounted) return;
+    setState(() => _isResolvingGps = false);
+    if (result.isSuccess && result.resolvedLocation != null) {
+      final resolved = result.resolvedLocation!;
+      setState(() {
+        _locationController.text = resolved.displayLabel;
+        _selectedCampus = resolved.campus;
+        _selectedCampusLocationId = resolved.nearestHotspot?.id;
+        _locationError = null;
+        _showLocationSuggestions = false;
+      });
+      _locationFocusNode.unfocus();
+    } else {
+      AppToast.error(
+        context,
+        title: 'GPS Tidak Tersedia',
+        message: result.errorMessage ?? 'Pastikan GPS dan izin lokasi aktif.',
+      );
+    }
+  }
   // ===========================================================================
   Widget _buildStorageLocationDetails() {
     final isSatpam = _selectedStorageType == 'satpam';
@@ -2288,12 +2372,12 @@ class _PostReportScreenState extends State<PostReportScreen> {
           ),
         ],
 
-        // Suggestions Dropdown Card
+        // Suggestions Dropdown Card (Selalu punya opsi GPS di atas + tombol tutup ×)
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
-          child: _showLocationSuggestions && _locationSuggestions.isNotEmpty
+          child: _showLocationSuggestions
               ? Container(
                   margin: const EdgeInsets.only(top: 8),
                   decoration: AppDimens.brutalCard(
@@ -2303,12 +2387,12 @@ class _PostReportScreenState extends State<PostReportScreen> {
                     shadowOffset: const Offset(2.5, 3.5),
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                          padding: const EdgeInsets.fromLTRB(14, 10, 10, 6),
                           child: Row(
                             children: [
                               const Icon(
@@ -2317,19 +2401,97 @@ class _PostReportScreenState extends State<PostReportScreen> {
                                 color: AppColors.teal600,
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                'Rekomendasi Area Kampus UNESA',
-                                style: AppTypography.style(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.teal600,
-                                  letterSpacing: 0.4,
+                              Expanded(
+                                child: Text(
+                                  'Rekomendasi Area Kampus UNESA',
+                                  style: AppTypography.style(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.teal600,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () => setState(
+                                    () => _showLocationSuggestions = false),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: AppColors.slate600,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const Divider(height: 1, color: Color(0xFFEEF2F0)),
+                        // Opsi Gunakan Lokasi Sekarang (GPS)
+                        Material(
+                          color: const Color(0xFFEAF5F1),
+                          child: InkWell(
+                            onTap: _useCurrentGpsLocation,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(7),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF17695D),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: _isResolvingGps
+                                        ? const SizedBox(
+                                            width: 15,
+                                            height: 15,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.my_location_rounded,
+                                            size: 15,
+                                            color: Colors.white,
+                                          ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _isResolvingGps
+                                              ? 'Mendeteksi lokasi GPS...'
+                                              : 'Gunakan Lokasi Sekarang (GPS)',
+                                          style: AppTypography.style(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: const Color(0xFF12312E),
+                                          ),
+                                        ),
+                                        Text(
+                                          'Deteksi otomatis gedung & area terdekatmu',
+                                          style: AppTypography.style(
+                                            fontSize: 11,
+                                            color: AppColors.slate600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_locationSuggestions.isNotEmpty)
+                          const Divider(height: 1, color: Color(0xFFEEF2F0)),
                         ..._locationSuggestions.take(4).map((loc) {
                           final isKet = loc.campus == 'Ketintang';
                           return Material(
@@ -2528,7 +2690,56 @@ class _PostReportScreenState extends State<PostReportScreen> {
   // ===========================================================================
   // WIDGET BUILDER: KATEGORI FILTER CHIPS
   // ===========================================================================
+  void _applyCategoryEnter(String rawInput) {
+    final known = _onlineCategories.map((e) => e.label).toList();
+    final resolved = resolveCategoryOnEnter(rawInput, known);
+    if (resolved.isEmpty) {
+      setState(() => _showCategoryDropdown = false);
+      return;
+    }
+    _categoryController.value = TextEditingValue(
+      text: resolved,
+      selection: TextSelection.collapsed(offset: resolved.length),
+    );
+    final updated = mergeCustomCategory(_categories, resolved);
+    final idx = updated.indexWhere(
+      (c) => c.toLowerCase() == resolved.toLowerCase(),
+    );
+    setState(() {
+      _categories
+        ..clear()
+        ..addAll(updated);
+      if (idx >= 0) {
+        _selectedCategoryIndex = idx;
+      }
+      _showCategoryDropdown = false;
+    });
+  }
+
   Widget _buildCategoryChips() {
+    // Gabungkan kamus awal instan (0ms) + kategori online dari Firestore
+    final merged = <CategoryItem>[..._onlineCategories];
+    final existingLower = merged.map((e) => e.label.toLowerCase()).toSet();
+    for (final def in kDefaultCategoryDictionary) {
+      if (existingLower.add(def.toLowerCase())) {
+        merged.add(CategoryItem(slug: categorySlug(def), label: def, count: 0));
+      }
+    }
+
+    final rawQuery = _categoryController.text.trim();
+    final query = rawQuery.toLowerCase();
+    final suggestions = merged.where((item) {
+      if (query.isEmpty) return true;
+      final label = item.label.toLowerCase();
+      return label.contains(query) ||
+          resolveCategoryOnEnter(query, [item.label]).toLowerCase() == label;
+    }).take(6).toList();
+
+    final normalizedNew = normalizeCategoryLabel(rawQuery);
+    final hasExactMatch = normalizedNew.isNotEmpty &&
+        merged.any((e) => e.label.toLowerCase() == normalizedNew.toLowerCase());
+    final showCreateOption = normalizedNew.length >= 2 && !hasExactMatch;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2541,62 +2752,208 @@ class _PostReportScreenState extends State<PostReportScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(0, 2, 6, 6),
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: List.generate(_categories.length, (index) {
-              final isSelected = _selectedCategoryIndex == index;
-              final categoryName = _categories[index];
-
-              return Padding(
-                padding: EdgeInsets.only(
-                  right: index == _categories.length - 1 ? 0 : 10,
-                ),
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedCategoryIndex = index;
-                    });
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFF17695D) : Colors.white,
-                      borderRadius: BorderRadius.circular(AppDimens.radius99),
-                      border: Border.all(
-                        color: const Color(0xFF12312E),
-                        width: 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF12312E),
-                          offset: isSelected
-                              ? const Offset(2, 2.5)
-                              : const Offset(1.5, 2),
-                          blurRadius: 0,
+        // Input ketik kategori dinamis (online Firestore + auto-replace typo saat Enter)
+        Container(
+          decoration: AppDimens.brutalCard(
+            color: Colors.white,
+            radius: 14,
+            borderWidth: 1.8,
+            shadowOffset: const Offset(2, 3),
+          ),
+          child: TextField(
+            controller: _categoryController,
+            focusNode: _categoryFocusNode,
+            textInputAction: TextInputAction.done,
+            textCapitalization: TextCapitalization.words,
+            style: AppTypography.style(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.green950,
+            ),
+            decoration: InputDecoration(
+              filled: false,
+              fillColor: Colors.transparent,
+              isDense: true,
+              hintText: 'Ketik kategori (misal: Tumbler, Dompet)...',
+              hintStyle: AppTypography.style(
+                fontSize: 13,
+                color: AppColors.slate600,
+              ),
+              prefixIcon: const Icon(
+                Icons.sell_outlined,
+                size: 18,
+                color: AppColors.teal600,
+              ),
+              suffixIcon: _categoryController.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 16),
+                      onPressed: () {
+                        _categoryController.clear();
+                        setState(() => _showCategoryDropdown = false);
+                      },
+                    )
+                  : null,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+            ),
+            onChanged: (val) {
+              setState(() {
+                _showCategoryDropdown = true;
+              });
+            },
+            onSubmitted: (val) {
+              SoundService.playClick();
+              _applyCategoryEnter(val);
+              _categoryFocusNode.unfocus();
+            },
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _showCategoryDropdown &&
+                  (suggestions.isNotEmpty || showCreateOption)
+              ? Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  decoration: AppDimens.brutalCard(
+                    color: Colors.white,
+                    radius: 16,
+                    borderWidth: 1.8,
+                    shadowOffset: const Offset(2.5, 3.5),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 10, 10, 6),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 13,
+                                color: AppColors.teal600,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Rekomendasi Kategori Populer',
+                                  style: AppTypography.style(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.teal600,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () => setState(
+                                    () => _showCategoryDropdown = false),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: AppColors.slate600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        const Divider(height: 1, color: Color(0xFFEEF2F0)),
+                        ...suggestions.map((item) {
+                          return Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                SoundService.playClick();
+                                _applyCategoryEnter(item.label);
+                                _categoryFocusNode.unfocus();
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 10),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.tag_rounded,
+                                      size: 15,
+                                      color: AppColors.teal600,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        item.label,
+                                        style: AppTypography.style(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.green950,
+                                        ),
+                                      ),
+                                    ),
+                                    if (item.count > 0)
+                                      Text(
+                                        '${item.count} laporan',
+                                        style: AppTypography.style(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.slate600,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        if (showCreateOption) ...[
+                          const Divider(height: 1, color: Color(0xFFEEF2F0)),
+                          Material(
+                            color: const Color(0xFFEAF5F1),
+                            child: InkWell(
+                              onTap: () {
+                                SoundService.playClick();
+                                _applyCategoryEnter(normalizedNew);
+                                _categoryFocusNode.unfocus();
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 11),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.add_circle_outline_rounded,
+                                      size: 16,
+                                      color: Color(0xFF17695D),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Buat Filter Tag "$normalizedNew"',
+                                        style: AppTypography.style(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          color: const Color(0xFF17695D),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                    child: Text(
-                      categoryName,
-                      style: AppTypography.style(
-                        fontSize: 12.5,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w600,
-                        color: isSelected ? Colors.white : AppColors.green950,
-                      ),
-                    ),
                   ),
-                ),
-              );
-            }),
-          ),
+                )
+              : const SizedBox.shrink(),
         ),
       ],
     );
@@ -2610,6 +2967,7 @@ class _PostReportScreenState extends State<PostReportScreen> {
       onTapDown: (_) => setState(() => _publishButtonScale = 0.96),
       onTapUp: (_) {
         setState(() => _publishButtonScale = 1.0);
+        SoundService.playClick();
         _validateAndPublish();
       },
       onTapCancel: () => setState(() => _publishButtonScale = 1.0),
